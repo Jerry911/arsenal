@@ -12,7 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 TYPE="${1:-app-image}"
-VERSION="$(sed -n 's:.*<version>\([0-9][0-9.]*\)</version>.*:\1:p' backend/pom.xml | sed -n 2p)"
+VERSION="$(.github/scripts/version.sh)"
 OUT="packaging/out"
 
 echo "==> Building Arsenal $VERSION ($TYPE)"

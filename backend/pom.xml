@@ -12,7 +12,7 @@
 
     <groupId>com.pleysje</groupId>
     <artifactId>arsenal</artifactId>
-    <version>1.1.0</version>
+    <version>1.1.1</version>
     <name>Arsenal</name>
     <description>Free and open source weapon and licence manager for Belgian sport shooters and shooting ranges</description>
     <url>https://github.com/pleysje/arsenal</url>

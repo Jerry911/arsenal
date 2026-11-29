@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Releases are automatic: raising `<version>` in `backend/pom.xml` (with a matching CHANGELOG section) and pushing to
+  `main` builds the executables, the jar and the Docker image and publishes a GitHub release with these notes.
+  Pushing a `v*` tag by hand is no longer needed.
+- The version is kept in `backend/pom.xml` only; `packaging/docker-build.sh` tags local Docker builds with it.
+
 ## [1.1.0] - 2026-11-29
 
 Arsenal stays completely free: no licence key, no subscription, no trial period, no limit on the number of computers.

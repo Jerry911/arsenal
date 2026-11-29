@@ -132,7 +132,7 @@ docker compose logs arsenal
 A PostgreSQL variant is in [`docker-compose.postgres.yml`](docker-compose.postgres.yml). The built-in H2
 database is fine for a single shooter and for most clubs.
 
-Build the image yourself instead of pulling it: `docker build -t arsenal .`
+Build the image yourself instead of pulling it: `./packaging/docker-build.sh` (tags it with the version from `backend/pom.xml`).
 
 **Access from anywhere.** Arsenal listens on the port you publish. To reach it from outside your
 network, forward that port on your router, or better, put it behind a reverse proxy with HTTPS
@@ -160,7 +160,7 @@ The builds are not code-signed. On macOS, right-click → *Open* the first time;
 
 To build them yourself, run `./packaging/build-native.sh` (Linux/macOS) or `.\packaging\build-native.ps1`
 (Windows) **on that operating system**. jpackage cannot cross-compile, which is why the
-[release workflow](.github/workflows/release.yml) builds on Windows, macOS and Linux runners.
+[release workflow](.github/workflows/release.yml) builds on Windows, macOS and Linux runners. See [Releasing](#releasing).
 
 ### From source
 
@@ -366,6 +366,30 @@ cd frontend && npm install && npm run dev
 
 Tests: `mvn -f backend/pom.xml -DskipFrontend=true test`. They cover PDF generation, form filling, national
 register number validation, CSRF, and end-to-end isolation between users.
+
+### Releasing
+
+The version exists in **one place only**: `<version>` in [`backend/pom.xml`](backend/pom.xml). Everything else (the
+desktop file names, the Docker image tags, the version shown in the app, the Git tag) is derived from it.
+
+To publish a release:
+
+1. Raise `<version>` in `backend/pom.xml`, e.g. `1.1.0` → `1.2.0`.
+2. Add a section `## [1.2.0] - <date>` to [`CHANGELOG.md`](CHANGELOG.md) with the release notes.
+3. Commit and push to `main` (or `master`).
+
+The [release workflow](.github/workflows/release.yml) sees a version without a tag and then:
+
+- runs the tests and builds the jar;
+- builds the executables on Windows, macOS and Linux runners (zip, dmg, deb, tar.gz);
+- pushes the Docker image to `ghcr.io/<owner>/arsenal` as `1.2.0` and `latest` (amd64 + arm64);
+- creates the tag `v1.2.0` and a GitHub release with that version's CHANGELOG section as its notes.
+
+Pushes that do not change the version only run the normal CI. If the CHANGELOG section is missing, the release stops
+with a clear message, so every version has release notes. *Actions → Release → Run workflow* starts it by hand.
+
+Building the Docker image yourself (e.g. on a NAS)? `./packaging/docker-build.sh` tags it as `arsenal:<pom version>`
+and `arsenal:latest`, so there is no second version number to maintain.
 
 Project layout:
 
