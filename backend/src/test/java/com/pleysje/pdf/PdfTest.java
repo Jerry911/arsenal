@@ -77,14 +77,7 @@ class PdfTest {
     }
 
     static byte[] png() throws Exception {
-        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(200, 60, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-        var g = img.createGraphics();
-        g.setColor(java.awt.Color.BLACK);
-        g.drawLine(10, 50, 190, 10);
-        g.dispose();
-        var out = new java.io.ByteArrayOutputStream();
-        javax.imageio.ImageIO.write(img, "png", out);
-        return out.toByteArray();
+        return TestForms.png();
     }
 
     @Test

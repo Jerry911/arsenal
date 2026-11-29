@@ -60,11 +60,11 @@ export function Files({ target, id, photos = true }: { target: 'weapons' | 'lice
           <div className="row">
             <h3>{t('files.photos', { n: pics.length })}</h3>
             <span className="spacer" />
-            <input ref={photoRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => upload(e.target.files, 'PHOTO')} />
+            <input id="files-photo-input" ref={photoRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => upload(e.target.files, 'PHOTO')} />
             <button className="btn sm" disabled={busy || pics.length >= 12} onClick={() => photoRef.current?.click()}>+ {t('files.addPhoto')}</button>
           </div>
           {pics.length > 0 && (
-            <div className="photo-grid">
+            <div id="files-photos" className="photo-grid">
               {pics.map((p) => (
                 <figure key={p.id}>
                   <a href={`/api/attachments/${p.id}`} target="_blank" rel="noopener"><img src={`/api/attachments/${p.id}`} alt={p.title ?? ''} loading="lazy" /></a>
@@ -78,12 +78,12 @@ export function Files({ target, id, photos = true }: { target: 'weapons' | 'lice
       <div className="row" style={{ marginTop: 6 }}>
         <h3>{t('files.documents')}</h3>
         <span className="spacer" />
-        <input ref={docRef} type="file" accept="application/pdf,image/*" multiple hidden onChange={(e) => upload(e.target.files, 'DOCUMENT')} />
+        <input id="files-document-input" ref={docRef} type="file" accept="application/pdf,image/*" multiple hidden onChange={(e) => upload(e.target.files, 'DOCUMENT')} />
         <button className="btn sm" disabled={busy} onClick={() => docRef.current?.click()}>+ {t('files.addDocument')}</button>
       </div>
       {docs.length === 0 && !busy && <Empty>{t('files.none')}</Empty>}
       {docs.length > 0 && (
-        <table>
+        <table id="files-documents">
           <tbody>
             {docs.map((d) => (
               <tr key={d.id}>
@@ -102,9 +102,9 @@ export function Files({ target, id, photos = true }: { target: 'weapons' | 'lice
         </table>
       )}
       <div className="row" style={{ alignItems: 'flex-end' }}>
-        <input placeholder={t('files.title')} value={link.title} onChange={(e) => setLink({ ...link, title: e.target.value })} style={{ flex: 1, minWidth: 140 }} />
-        <input placeholder={t('files.url')} value={link.url} onChange={(e) => setLink({ ...link, url: e.target.value })} style={{ flex: 2, minWidth: 180 }} />
-        <button className="btn sm" disabled={!link.url} onClick={addLink}>+ {t('files.addLink')}</button>
+        <input id="files-link-title" placeholder={t('files.title')} value={link.title} onChange={(e) => setLink({ ...link, title: e.target.value })} style={{ flex: 1, minWidth: 140 }} />
+        <input id="files-link-url" placeholder={t('files.url')} value={link.url} onChange={(e) => setLink({ ...link, url: e.target.value })} style={{ flex: 2, minWidth: 180 }} />
+        <button id="files-link-add" className="btn sm" disabled={!link.url} onClick={addLink}>+ {t('files.addLink')}</button>
       </div>
     </div>
   )

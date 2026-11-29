@@ -38,7 +38,7 @@ export default function App() {
     <Routes>
       <Route path="/setup" element={info.setupRequired ? <Setup /> : <Navigate to="/login" replace />} />
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
-      <Route path="/register" element={user ? <Navigate to="/" replace /> : <Register />} />
+      <Route path="/register" element={user ? <Navigate to="/profile" replace /> : <Register />} />
       <Route path="/privacy" element={user ? <Shell><Privacy /></Shell> : <PublicShell><Privacy /></PublicShell>} />
       <Route path="/exam" element={user ? <Shell><Exam /></Shell> : <PublicShell><Exam /></PublicShell>} />
       <Route path="/*" element={user ? <Shell><PrivateRoutes /></Shell> : <Navigate to="/login" replace state={{ from: location.pathname }} />} />
@@ -106,7 +106,7 @@ export function LangSwitch() {
   return (
     <div className="lang-switch" role="group" aria-label="language">
       {(['nl', 'fr', 'en'] as Lang[]).map((l) => (
-        <button key={l} className={l === lang ? 'active' : ''} onClick={() => change(l)}>
+        <button key={l} id={'lang-' + l} className={l === lang ? 'active' : ''} onClick={() => change(l)}>
           {l.toUpperCase()}
         </button>
       ))}
@@ -140,7 +140,7 @@ function Shell({ children }: { children: ReactNode }) {
     return () => clearInterval(h)
   }, [info?.noticeboardEnabled])
   const link = (to: string, key: TKey, end = false, badge = 0) => (
-    <NavLink to={to} end={end} onClick={() => setOpen(false)}>
+    <NavLink id={'nav-' + (to === '/' ? 'dashboard' : to.slice(1).replace(/\//g, '-'))} to={to} end={end} onClick={() => setOpen(false)}>
       {t(key)}{badge > 0 && <span className="nav-badge">{badge}</span>}
     </NavLink>
   )
@@ -197,14 +197,14 @@ function Shell({ children }: { children: ReactNode }) {
           <LangSwitch />
           <div className="foot-links">
             <NavLink to="/privacy" onClick={() => setOpen(false)}>{t('nav.privacy')}</NavLink>
-            <button className="link" onClick={async () => { await logout(); navigate('/login') }}>{t('nav.logout')}</button>
+            <button id="logout" className="link" onClick={async () => { await logout(); navigate('/login') }}>{t('nav.logout')}</button>
           </div>
           <div className="free-badge" title={t('free.line')}>♥ {t('free.badge')}</div>
           <div className="version">Arsenal {info?.version} · GPL-3.0</div>
         </div>
       </aside>
       <div className="topbar">
-        <button className="icon-btn" onClick={() => setOpen(!open)} aria-label="menu">☰</button>
+        <button id="menu-toggle" className="icon-btn" onClick={() => setOpen(!open)} aria-label="menu">☰</button>
         <Logo small />
       </div>
       <main className="content" onClick={() => open && setOpen(false)}>
@@ -229,7 +229,7 @@ function PrivacyGate() {
     <Modal title={t('consent.title')} onClose={() => {}} footer={
       <>
         <NavLink className="btn ghost" to="/privacy">{t('auth.readPrivacy')}</NavLink>
-        <button className="btn primary" onClick={accept}>{t('consent.accept')}</button>
+        <button id="privacy-accept" className="btn primary" onClick={accept}>{t('consent.accept')}</button>
       </>
     }>
       <p>{t('consent.privacyText')}</p>

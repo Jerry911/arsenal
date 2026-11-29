@@ -18,8 +18,8 @@ export default function Weapons() {
   return (
     <Page title={t('weapon.title')} actions={
       <>
-        <button className="btn" onClick={() => setImporting(true)}>{t('weapon.import')}</button>
-        <button className="btn primary" onClick={() => setEditing({ ...EMPTY })}>+ {t('weapon.add')}</button>
+        <button id="weapon-import" className="btn" onClick={() => setImporting(true)}>{t('weapon.import')}</button>
+        <button id="weapon-add" className="btn primary" onClick={() => setEditing({ ...EMPTY })}>+ {t('weapon.add')}</button>
       </>
     }>
       <Card actions={<Check checked={showDisposed} onChange={setShowDisposed}>{t('weapon.showDisposed')}</Check>} title={' '}>
@@ -40,7 +40,7 @@ export default function Weapons() {
               </thead>
               <tbody>
                 {list.map((w) => (
-                  <tr key={w.id} className={'clickable' + (w.status === 'DISPOSED' ? ' dim' : '')} onClick={() => setEditing(w)}>
+                  <tr key={w.id} id={'weapon-row-' + w.id} className={'clickable' + (w.status === 'DISPOSED' ? ' dim' : '')} onClick={() => setEditing(w)}>
                     <td style={{ width: 64 }}>{w.photoId ? <img className="thumb" src={`/api/attachments/${w.photoId}`} alt="" loading="lazy" /> : <span className="thumb empty">—</span>}</td>
                     <td><div className="cell-title">{w.make} {w.model}</div><div className="cell-sub">{e('cls', w.classification)}</div></td>
                     <td>{e('cat', w.category)}<div className="cell-sub">{e('act', w.actionType)}</div></td>
@@ -89,24 +89,24 @@ function WeaponForm({ weapon, onClose, onSaved }: { weapon: Weapon; onClose: () 
   }
 
   return (
-    <Modal wide title={w.id ? `${w.make} ${w.model ?? ''}` : t('weapon.add')} onClose={onClose} footer={
+    <Modal id="weapon-dialog" wide title={w.id ? `${w.make} ${w.model ?? ''}` : t('weapon.add')} onClose={onClose} footer={
       <>
-        {w.id && <button className="btn danger" onClick={remove}>{t('common.delete')}</button>}
+        {w.id && <button id="weapon-delete" className="btn danger" onClick={remove}>{t('common.delete')}</button>}
         <span className="spacer" />
         {saved && <Badge tone="ok">{t('common.saved')}</Badge>}
-        <button className="btn" onClick={onClose}>{t('common.close')}</button>
-        {tab === 'details' && <button className="btn primary" onClick={save} disabled={!w.make.trim()}>{t('common.save')}</button>}
+        <button id="weapon-close" className="btn" onClick={onClose}>{t('common.close')}</button>
+        {tab === 'details' && <button id="weapon-save" className="btn primary" onClick={save} disabled={!w.make.trim()}>{t('common.save')}</button>}
       </>
     }>
       <div className="tabs">
-        <button className={tab === 'details' ? 'active' : ''} onClick={() => setTab('details')}>{t('weapon.details')}</button>
-        <button className={tab === 'files' ? 'active' : ''} onClick={() => setTab('files')}>{t('weapon.files')}</button>
+        <button id="weapon-tab-details" className={tab === 'details' ? 'active' : ''} onClick={() => setTab('details')}>{t('weapon.details')}</button>
+        <button id="weapon-tab-files" className={tab === 'files' ? 'active' : ''} onClick={() => setTab('files')}>{t('weapon.files')}</button>
       </div>
       {tab === 'files' ? (w.id ? <Files target="weapons" id={w.id} /> : <Alert tone="info">{t('weapon.saveFirst')}</Alert>) : (
         <>
           <ErrorText error={error} />
           <div className="form-grid">
-            <Field label={t('weapon.category')}>
+            <Field id="weapon-category" label={t('weapon.category')}>
               <select value={w.category} onChange={(ev) => set('category', ev.target.value as Weapon['category'])}>
                 {WEAPON_CATEGORIES.map((c) => <option key={c} value={c}>{e('cat', c)}</option>)}
               </select>
@@ -117,10 +117,10 @@ function WeaponForm({ weapon, onClose, onSaved }: { weapon: Weapon; onClose: () 
                 {ACTION_TYPES.map((c) => <option key={c} value={c}>{e('act', c)}</option>)}
               </select>
             </Field>
-            <Field label={t('weapon.make')}><input {...str('make')} required /></Field>
-            <Field label={t('weapon.model')}><input {...str('model')} /></Field>
-            <Field label={t('weapon.calibre')}><input {...str('calibre')} placeholder="9x19mm" /></Field>
-            <Field label={t('weapon.serial')}><input {...str('serialNumber')} className="mono" /></Field>
+            <Field id="weapon-make" label={t('weapon.make')}><input {...str('make')} required /></Field>
+            <Field id="weapon-model" label={t('weapon.model')}><input {...str('model')} /></Field>
+            <Field id="weapon-calibre" label={t('weapon.calibre')}><input {...str('calibre')} placeholder="9x19mm" /></Field>
+            <Field id="weapon-serial" label={t('weapon.serial')}><input {...str('serialNumber')} className="mono" /></Field>
             <Field label={t('weapon.capacity')}><input {...num('capacity')} /></Field>
             <Field label={t('weapon.barrel')}><input {...num('barrelLengthMm')} /></Field>
             <Field label={t('weapon.total')}><input {...num('totalLengthMm')} /></Field>
@@ -130,7 +130,7 @@ function WeaponForm({ weapon, onClose, onSaved }: { weapon: Weapon; onClose: () 
                 {CLASSIFICATIONS.map((c) => <option key={c} value={c}>{e('cls', c)}</option>)}
               </select>
             </Field>
-            <Field label={t('weapon.status')}>
+            <Field id="weapon-status" label={t('weapon.status')}>
               <select value={w.status} onChange={(ev) => set('status', ev.target.value as Weapon['status'])}>
                 {WEAPON_STATUSES.map((c) => <option key={c} value={c}>{e('ws', c)}</option>)}
               </select>
@@ -206,25 +206,25 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal wide title={t('import.title')} onClose={onClose} footer={
+    <Modal id="import-dialog" wide title={t('import.title')} onClose={onClose} footer={
       <>
         <button className="btn" onClick={onClose}>{t('common.close')}</button>
-        {preview && preview.weapons.length > 0 && <button className="btn primary" onClick={go}>{t('import.go', { n: preview.weapons.length })}</button>}
+        {preview && preview.weapons.length > 0 && <button id="import-confirm" className="btn primary" onClick={go}>{t('import.go', { n: preview.weapons.length })}</button>}
       </>
     }>
       <div className="stack">
         <p className="muted">{t('import.intro')}</p>
         <ErrorText error={error} />
-        {done != null && <Alert tone="ok">{t('import.done', { n: done })}</Alert>}
+        {done != null && <Alert id="import-done" tone="ok">{t('import.done', { n: done })}</Alert>}
         <div>
-          <input ref={ref} type="file" hidden accept=".xlsx,.xls,.csv" onChange={(ev) => choose(ev.target.files?.[0])} />
+          <input id="import-file" ref={ref} type="file" hidden accept=".xlsx,.xls,.csv" onChange={(ev) => choose(ev.target.files?.[0])} />
           <button className="btn" onClick={() => ref.current?.click()}>{t('import.choose')}</button>
         </div>
         {preview && (
           <>
             <div className="small"><strong>{t('import.recognised')}:</strong> {Object.entries(preview.recognised).map(([h, f]) => `${h} → ${f}`).join(' · ')}</div>
             {preview.warnings.length > 0 && <Alert tone="warn">{preview.warnings.join(' · ')}</Alert>}
-            <strong>{t('import.rows', { n: preview.weapons.length })}</strong>
+            <strong id="import-count">{t('import.rows', { n: preview.weapons.length })}</strong>
             <div className="table-wrap" style={{ maxHeight: 320, overflow: 'auto' }}>
               <table>
                 <thead><tr><th>{t('weapon.make')}</th><th>{t('weapon.model')}</th><th>{t('weapon.category')}</th><th>{t('weapon.calibre')}</th><th>{t('weapon.serial')}</th><th>{t('weapon.acquiredOn')}</th></tr></thead>

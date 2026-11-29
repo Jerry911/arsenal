@@ -17,7 +17,7 @@ export default function Licences() {
 
   return (
     <Page title={t('licence.title')} intro={t('licence.reminderInfo')}
-      actions={<button className="btn primary" onClick={() => setEditing({ type: 'SPORT_SHOOTER_LICENCE' })}>+ {t('licence.add')}</button>}>
+      actions={<button id="licence-add" className="btn primary" onClick={() => setEditing({ type: 'SPORT_SHOOTER_LICENCE' })}>+ {t('licence.add')}</button>}>
       <Card>
         {data && data.length === 0 && <Empty>{t('licence.empty')}</Empty>}
         {data && data.length > 0 && (
@@ -82,20 +82,20 @@ function LicenceForm({ licence, weapons, onClose, onSaved }: { licence: Licence;
         {l.id && <button className="btn danger" onClick={remove}>{t('common.delete')}</button>}
         <span className="spacer" />
         <button className="btn" onClick={onClose}>{t('common.cancel')}</button>
-        <button className="btn primary" onClick={save}>{t('common.save')}</button>
+        <button id="licence-save" className="btn primary" onClick={save}>{t('common.save')}</button>
       </>
     }>
       <ErrorText error={error} />
       <div className="form-grid">
-        <Field label={t('licence.type')} wide>
+        <Field id="licence-type" label={t('licence.type')} wide>
           <select value={l.type} onChange={(ev) => setL({ ...l, type: ev.target.value as Licence['type'] })}>
             {LICENCE_TYPES.map((c) => <option key={c} value={c}>{e('lt', c)}</option>)}
           </select>
         </Field>
-        <Field label={t('licence.number')}><input {...str('number')} /></Field>
+        <Field id="licence-number" label={t('licence.number')}><input {...str('number')} /></Field>
         <Field label={t('licence.authority')}><input {...str('issuingAuthority')} /></Field>
-        <Field label={t('licence.issuedOn')}><input type="date" {...str('issuedOn')} /></Field>
-        <Field label={t('licence.expiresOn')}><input type="date" {...str('expiresOn')} /></Field>
+        <Field id="licence-issued" label={t('licence.issuedOn')}><input type="date" {...str('issuedOn')} /></Field>
+        <Field id="licence-expires" label={t('licence.expiresOn')}><input type="date" {...str('expiresOn')} /></Field>
         {(l.type === 'MODEL4' || l.type === 'MODEL9') && (
           <Field label={t('licence.weapon')} wide>
             <select value={l.weaponId ?? ''} onChange={(ev) => setL({ ...l, weaponId: ev.target.value ? Number(ev.target.value) : null })}>
@@ -111,7 +111,7 @@ function LicenceForm({ licence, weapons, onClose, onSaved }: { licence: Licence;
               {SSL_CATEGORIES.map((c) => {
                 const set = new Set((l.categories ?? '').split(',').filter(Boolean))
                 return (
-                  <Check key={c} checked={set.has(c)} onChange={(v) => { v ? set.add(c) : set.delete(c); setL({ ...l, categories: [...set].sort().join(',') }) }}>{c}</Check>
+                  <Check key={c} id={'licence-cat-' + c} checked={set.has(c)} onChange={(v) => { v ? set.add(c) : set.delete(c); setL({ ...l, categories: [...set].sort().join(',') }) }}>{c}</Check>
                 )
               })}
             </div>

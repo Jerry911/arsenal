@@ -4,7 +4,7 @@ import { Alert, Badge, Card, Field, Page, useLoad } from '../components/ui'
 import { useI18n } from '../i18n'
 
 interface BankInfo { id: string; title: string; federation: string; language: string; year: number; questionCount: number; exam: { questions: number; minutes: number; passMark: number }; source: string }
-interface Question { id: number; question: string; options: string[]; answer: number }
+export interface Question { id: number; question: string; options: string[]; answer: number }
 interface Bank extends BankInfo { questions: Question[] }
 
 const LETTERS = ['A', 'B', 'C', 'D']
@@ -19,7 +19,7 @@ function storage(key: string, value?: number[]): number[] {
 }
 
 /** Picks n questions, unseen ones first; once all were seen, the cycle starts again. */
-function pick(bank: Bank, n: number): Question[] {
+export function pick(bank: Pick<Bank, 'id' | 'questions'>, n: number): Question[] {
   const key = 'arsenal.exam.seen.' + bank.id
   let seen = new Set(storage(key))
   let unseen = bank.questions.filter((q) => !seen.has(q.id))
@@ -93,13 +93,13 @@ export default function Exam() {
           {banks.data && banks.data.length > 0 && (
             <div className="stack">
               <Field label={t('exam.bank')}>
-                <select value={bankId} onChange={(e) => setBankId(e.target.value)}>
+                <select id="exam-bank" value={bankId} onChange={(e) => setBankId(e.target.value)}>
                   {banks.data.map((b) => <option key={b.id} value={b.id}>{b.title} ({b.questionCount})</option>)}
                 </select>
               </Field>
               <div className="choice-list">
-                <label className={'choice' + (mode === 'exam' ? ' selected' : '')}><input type="radio" checked={mode === 'exam'} onChange={() => setMode('exam')} /><span>{t('exam.modeExam')}</span></label>
-                <label className={'choice' + (mode === 'practice' ? ' selected' : '')}><input type="radio" checked={mode === 'practice'} onChange={() => setMode('practice')} /><span>{t('exam.modePractice')}</span></label>
+                <label className={'choice' + (mode === 'exam' ? ' selected' : '')}><input id="exam-mode-exam" type="radio" checked={mode === 'exam'} onChange={() => setMode('exam')} /><span>{t('exam.modeExam')}</span></label>
+                <label className={'choice' + (mode === 'practice' ? ' selected' : '')}><input id="exam-mode-practice" type="radio" checked={mode === 'practice'} onChange={() => setMode('practice')} /><span>{t('exam.modePractice')}</span></label>
               </div>
               {bank && (
                 <div className="row small muted">
@@ -107,7 +107,7 @@ export default function Exam() {
                   {seenCount > 0 && <button className="link" onClick={() => { storage('arsenal.exam.seen.' + bank.id, []); setSeenCount(0) }}>{t('exam.resetSeen')}</button>}
                 </div>
               )}
-              <div><button className="btn brass big" disabled={!bank} onClick={start}>{t('exam.start')}</button></div>
+              <div><button id="exam-start" className="btn brass big" disabled={!bank} onClick={start}>{t('exam.start')}</button></div>
               {info && <p className="muted small">{t('exam.source', { source: info.source })}</p>}
             </div>
           )}
@@ -122,10 +122,10 @@ export default function Exam() {
       <Page title={t('exam.title')}>
         <Card>
           <div className="checkin-hero">
-            <div className="status"><strong>{t('exam.result', { score, total: questions.length })}</strong></div>
+            <div id="exam-result" className="status"><strong>{t('exam.result', { score, total: questions.length })}</strong></div>
             <Alert tone={passed ? 'ok' : 'warn'}>{passed ? t('exam.passed') : t('exam.failed')}</Alert>
             {mode === 'exam' && left === 0 && <p className="muted small">{t('exam.timeUp')}</p>}
-            <div style={{ marginTop: 16 }}><button className="btn primary" onClick={() => setQuestions(null)}>{t('exam.again')}</button></div>
+            <div style={{ marginTop: 16 }}><button id="exam-again" className="btn primary" onClick={() => setQuestions(null)}>{t('exam.again')}</button></div>
           </div>
         </Card>
         <Card title={t('exam.review')}>
@@ -159,13 +159,13 @@ export default function Exam() {
       <Card title={t('exam.question', { n: i + 1, total: questions.length })}
         actions={mode === 'exam' ? <span className="timer">{t('exam.timeLeft', { t: `${mm}:${ss}` })}</span> : <span className="muted small">{score} ✓</span>}>
         <div className={'progress'} style={{ marginBottom: 16 }}><div style={{ width: `${((i + 1) / questions.length) * 100}%` }} /></div>
-        <div className="exam-q">{q.question}</div>
+        <div id="exam-question" className="exam-q">{q.question}</div>
         <div className="choice-list">
           {q.options.map((o, k) => {
             const cls = checked ? (k === q.answer ? ' correct' : k === chosen ? ' wrong' : '') : chosen === k ? ' selected' : ''
             return (
               <label key={k} className={'choice' + cls}>
-                <input type="radio" checked={chosen === k} disabled={checked} onChange={() => setAnswers(answers.map((a, j) => (j === i ? k : a)))} />
+                <input id={'exam-option-' + k} type="radio" checked={chosen === k} disabled={checked} onChange={() => setAnswers(answers.map((a, j) => (j === i ? k : a)))} />
                 <span><strong>{LETTERS[k]}.</strong> {o}</span>
               </label>
             )
@@ -173,14 +173,14 @@ export default function Exam() {
         </div>
         {checked && (
           <div style={{ marginTop: 12 }}>
-            {chosen === q.answer ? <Alert tone="ok">{t('exam.correct')}</Alert> : <Alert tone="bad">{t('exam.wrong', { a: `${LETTERS[q.answer]}. ${q.options[q.answer]}` })}</Alert>}
+            {chosen === q.answer ? <Alert id="exam-feedback-correct" tone="ok">{t('exam.correct')}</Alert> : <Alert id="exam-feedback-wrong" tone="bad">{t('exam.wrong', { a: `${LETTERS[q.answer]}. ${q.options[q.answer]}` })}</Alert>}
           </div>
         )}
         <div className="form-actions">
-          {mode === 'exam' && i > 0 && <button className="btn" onClick={() => setI(i - 1)}>{t('common.back')}</button>}
-          {mode === 'practice' && !checked && <button className="btn primary" disabled={chosen == null} onClick={() => setChecked(true)}>{t('exam.check')}</button>}
-          {(mode === 'exam' || checked) && <button className="btn primary" disabled={mode === 'exam' && chosen == null} onClick={next}>{last ? t('exam.finish') : t('exam.next')}</button>}
-          {mode === 'exam' && <button className="btn ghost" onClick={() => setFinished(true)}>{t('exam.finish')}</button>}
+          {mode === 'exam' && i > 0 && <button id="exam-back" className="btn" onClick={() => setI(i - 1)}>{t('common.back')}</button>}
+          {mode === 'practice' && !checked && <button id="exam-check" className="btn primary" disabled={chosen == null} onClick={() => setChecked(true)}>{t('exam.check')}</button>}
+          {(mode === 'exam' || checked) && <button id="exam-next" className="btn primary" disabled={mode === 'exam' && chosen == null} onClick={next}>{last ? t('exam.finish') : t('exam.next')}</button>}
+          {mode === 'exam' && <button id="exam-finish" className="btn ghost" onClick={() => setFinished(true)}>{t('exam.finish')}</button>}
         </div>
       </Card>
     </Page>

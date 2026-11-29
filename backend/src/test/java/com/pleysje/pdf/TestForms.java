@@ -56,4 +56,16 @@ public final class TestForms {
             return out.toByteArray();
         }
     }
+
+    /** A small PNG "signature" for tests. */
+    public static byte[] png() throws IOException {
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(200, 60, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        var g = img.createGraphics();
+        g.setColor(java.awt.Color.BLACK);
+        g.drawLine(10, 50, 190, 10);
+        g.dispose();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(img, "png", out);
+        return out.toByteArray();
+    }
 }

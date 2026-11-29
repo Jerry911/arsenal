@@ -30,8 +30,9 @@ export function Card({ title, children, actions, className }: { title?: ReactNod
   )
 }
 
-export function Field({ label, hint, children, wide, error }: { label: string; hint?: ReactNode; children: ReactNode; wide?: boolean; error?: string }) {
-  const id = useId()
+export function Field({ label, hint, children, wide, error, id: fixedId }: { label: string; hint?: ReactNode; children: ReactNode; wide?: boolean; error?: string; id?: string }) {
+  const autoId = useId()
+  const id = fixedId ?? autoId
   const hintId = id + '-hint'
   const note = error ?? hint
   const control = isValidElement<{ id?: string; 'aria-describedby'?: string }>(children)
@@ -46,16 +47,16 @@ export function Field({ label, hint, children, wide, error }: { label: string; h
   )
 }
 
-export function Check({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+export function Check({ checked, onChange, children, id }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode; id?: string }) {
   return (
     <label className="check">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span>{children}</span>
     </label>
   )
 }
 
-export function Modal({ title, onClose, children, footer, wide }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+export function Modal({ title, onClose, children, footer, wide, id }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean; id?: string }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -63,10 +64,10 @@ export function Modal({ title, onClose, children, footer, wide }: { title: strin
   }, [onClose])
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={'modal' + (wide ? ' wide' : '')} role="dialog" aria-modal="true" aria-label={title}>
+      <div id={id} className={'modal' + (wide ? ' wide' : '')} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
           <h2>{title}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="close">×</button>
+          <button id="modal-close" className="icon-btn" onClick={onClose} aria-label="close">×</button>
         </div>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
@@ -79,8 +80,8 @@ export function Badge({ tone = 'neutral', children }: { tone?: 'ok' | 'warn' | '
   return <span className={'badge ' + tone}>{children}</span>
 }
 
-export function Alert({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'bad' | 'ok'; children: ReactNode }) {
-  return <div className={'alert ' + tone}>{children}</div>
+export function Alert({ tone = 'info', children, id }: { tone?: 'info' | 'warn' | 'bad' | 'ok'; children: ReactNode; id?: string }) {
+  return <div id={id} role={tone === 'bad' ? 'alert' : undefined} className={'alert ' + tone}>{children}</div>
 }
 
 export function Empty({ children }: { children: ReactNode }) {
@@ -109,7 +110,7 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[] = []) {
 export function ErrorText({ error }: { error: unknown }) {
   const { error: msg } = useI18n()
   if (!error) return null
-  return <Alert tone="bad">{msg(error)}</Alert>
+  return <Alert id="error" tone="bad">{msg(error)}</Alert>
 }
 
 /** Turns "" into null for optional fields before sending to the API. */

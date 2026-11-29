@@ -12,7 +12,7 @@ export default function AmmoPage() {
     <Page title={t('ammo.title')}>
       <div className="tabs">
         {(['ammo', 'components', 'recipes'] as Tab[]).map((k) => (
-          <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{t(('ammo.tab.' + k) as TKey)}</button>
+          <button key={k} id={'ammo-tab-' + k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{t(('ammo.tab.' + k) as TKey)}</button>
         ))}
       </div>
       {tab === 'ammo' && <AmmoList />}
@@ -39,7 +39,7 @@ function AmmoList() {
   for (const a of data ?? []) totals.set(a.calibre, (totals.get(a.calibre) ?? 0) + a.quantity)
 
   return (
-    <Card actions={<button className="btn primary" onClick={() => setEditing({ kind: 'FACTORY', calibre: '', quantity: 0 })}>+ {t('ammo.add')}</button>}
+    <Card actions={<button id="ammo-add" className="btn primary" onClick={() => setEditing({ kind: 'FACTORY', calibre: '', quantity: 0 })}>+ {t('ammo.add')}</button>}
       title={[...totals].map(([c, n]) => `${c}: ${n}`).join(' · ') || ' '}>
       {data && data.length === 0 && <Empty>{t('ammo.empty')}</Empty>}
       {data && data.length > 0 && (
@@ -91,7 +91,7 @@ function AmmoForm({ item, onClose }: { item: Ammo; onClose: () => void }) {
     <Modal wide title={a.id ? t('ammo.edit') : t('ammo.add')} onClose={onClose} footer={
       <>{a.id && <button className="btn danger" onClick={remove}>{t('common.delete')}</button>}<span className="spacer" />
         <button className="btn" onClick={onClose}>{t('common.cancel')}</button>
-        <button className="btn primary" onClick={save} disabled={!a.calibre.trim()}>{t('common.save')}</button></>
+        <button id="ammo-save" className="btn primary" onClick={save} disabled={!a.calibre.trim()}>{t('common.save')}</button></>
     }>
       <ErrorText error={error} />
       <div className="form-grid">
@@ -100,12 +100,12 @@ function AmmoForm({ item, onClose }: { item: Ammo; onClose: () => void }) {
             {(['FACTORY', 'RELOAD'] as const).map((k) => <option key={k} value={k}>{e('ak', k)}</option>)}
           </select>
         </Field>
-        <Field label={t('ammo.calibre')}><input {...str('calibre')} required /></Field>
-        <Field label={t('ammo.brand')}><input {...str('brand')} /></Field>
+        <Field id="ammo-calibre" label={t('ammo.calibre')}><input {...str('calibre')} required /></Field>
+        <Field id="ammo-brand" label={t('ammo.brand')}><input {...str('brand')} /></Field>
         <Field label={t('ammo.product')}><input {...str('product')} /></Field>
         <Field label={t('ammo.bulletType')}><input {...str('bulletType')} placeholder="FMJ, JHP, LRN…" /></Field>
         <Field label={t('ammo.bulletWeight')}><input {...num('bulletWeightGr')} /></Field>
-        <Field label={t('ammo.quantity')}><input {...num('quantity', '1')} /></Field>
+        <Field id="ammo-quantity" label={t('ammo.quantity')}><input {...num('quantity', '1')} /></Field>
         <Field label={t('ammo.lot')}><input {...str('lot')} /></Field>
         <Field label={t('ammo.location')}><input {...str('storageLocation')} /></Field>
         {a.kind === 'FACTORY' ? (

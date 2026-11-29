@@ -40,7 +40,7 @@ export default function RangePage() {
         <Card title={t('consent.rangeTitle')}>
           <p>{t('consent.rangeText', { range: info?.rangeName ?? '' })}</p>
           <p className="muted small">{t('range.needConsent')}</p>
-          <button className="btn primary" onClick={consent}>{t('consent.accept')}</button>
+          <button id="range-consent" className="btn primary" onClick={consent}>{t('consent.accept')}</button>
         </Card>
       )}
       {data && data.rangeMode && data.consentGiven && (
@@ -49,19 +49,19 @@ export default function RangePage() {
             <ErrorText error={error} />
             {data.current ? (
               <>
-                <div className="status"><span className="pulse" />{t('range.checkedInSince', { time: dateTime(data.current.checkedInAt) })}
+                <div id="range-status-in" className="status"><span className="pulse" />{t('range.checkedInSince', { time: dateTime(data.current.checkedInAt) })}
                   {data.current.lane && <> · {t('range.lane')} <span className="lane-tag">{data.current.lane}</span></>}</div>
-                <button className="btn primary big" onClick={() => act('/api/range/check-out')}>{t('range.checkOut')}</button>
+                <button id="range-checkout" className="btn primary big" onClick={() => act('/api/range/check-out')}>{t('range.checkOut')}</button>
               </>
             ) : (
               <>
                 <div className="status">{t('range.notCheckedIn')}</div>
                 {!hasLicence && licences.data && <div style={{ maxWidth: 460, margin: '0 auto 16px' }}><Alert tone="warn">{t('range.noLicence')}</Alert></div>}
                 <div className="row" style={{ justifyContent: 'center', alignItems: 'flex-end' }}>
-                  <Field label={t('range.lane') + ' (' + t('common.optional') + ')'}>
+                  <Field id="range-lane" label={t('range.lane') + ' (' + t('common.optional') + ')'}>
                     <input value={lane} onChange={(e) => setLane(e.target.value)} style={{ width: 120 }} />
                   </Field>
-                  <button className="btn brass big" onClick={() => act('/api/range/check-in', { lane })}>{t('range.checkIn')}</button>
+                  <button id="range-checkin" className="btn brass big" onClick={() => act('/api/range/check-in', { lane })}>{t('range.checkIn')}</button>
                 </div>
               </>
             )}

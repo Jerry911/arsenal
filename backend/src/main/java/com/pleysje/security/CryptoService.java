@@ -28,20 +28,11 @@ public class CryptoService {
     private static final Logger log = LoggerFactory.getLogger(CryptoService.class);
     private static final String PREFIX = "v1:";
     private static final SecureRandom RANDOM = new SecureRandom();
-    private static volatile CryptoService instance;
 
     private final SecretKeySpec key;
 
     public CryptoService(ArsenalProperties props) {
         this.key = new SecretKeySpec(loadKey(props), "AES");
-        instance = this;
-    }
-
-    static CryptoService instance() {
-        if (instance == null) {
-            throw new IllegalStateException("CryptoService not initialised");
-        }
-        return instance;
     }
 
     private static byte[] loadKey(ArsenalProperties props) {
