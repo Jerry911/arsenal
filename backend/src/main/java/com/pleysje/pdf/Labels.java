@@ -200,6 +200,11 @@ final class Labels {
             Map.entry("act.OTHER", "autre"));
 
     private static final Map<String, String> NL2 = Map.ofEntries(
+            Map.entry("basis.MODEL4", "Vergunning (model 4)"),
+            Map.entry("basis.SPORT_SHOOTER_LICENCE", "Sportschutterslicentie"),
+            Map.entry("basis.HUNTING_PERMIT", "Jachtverlof"),
+            Map.entry("basis.FREELY_AVAILABLE", "Vrij verkrijgbaar"),
+            Map.entry("basis.OTHER", "Andere"),
             // cohabitants
             Map.entry("coh.title", "VERKLARING VAN EEN MEERDERJARIGE MEDEBEWONER BIJ EEN AANVRAAG TOT VERGUNNING (MODEL 4)"),
             Map.entry("coh.law", "Wet van 8 juni 2006 houdende regeling van economische en individuele activiteiten met wapens, art. 11, §3, 8°"),
@@ -254,6 +259,11 @@ final class Labels {
             Map.entry("none", "geen"));
 
     private static final Map<String, String> FR2 = Map.ofEntries(
+            Map.entry("basis.MODEL4", "Autorisation (modèle 4)"),
+            Map.entry("basis.SPORT_SHOOTER_LICENCE", "Licence de tireur sportif"),
+            Map.entry("basis.HUNTING_PERMIT", "Permis de chasse"),
+            Map.entry("basis.FREELY_AVAILABLE", "En vente libre"),
+            Map.entry("basis.OTHER", "Autre"),
             Map.entry("coh.title", "DÉCLARATION D'UN COHABITANT MAJEUR LORS D'UNE DEMANDE D'AUTORISATION (MODÈLE 4)"),
             Map.entry("coh.law", "Loi du 8 juin 2006 réglant des activités économiques et individuelles avec des armes, art. 11, §3, 8°"),
             Map.entry("coh.cohabitant", "Cohabitant"),

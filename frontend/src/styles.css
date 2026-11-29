@@ -245,6 +245,7 @@ td.actions { text-align: right; white-space: nowrap; }
 .lane-tag { font-family: var(--mono); background: var(--green); color: var(--brass); border-radius: 6px; padding: 2px 8px; font-size: 0.8rem; }
 
 .mapping-table select { min-width: 220px; }
+.mapping-table .mapping-input { width: 100%; min-width: 240px; font-family: var(--mono); font-size: 0.82rem; }
 .mapping-table td { padding: 6px 10px; vertical-align: middle; }
 .mapping-table .field-name { font-family: var(--mono); font-size: 0.82rem; word-break: break-all; }
 .prose h2 { margin: 1.6em 0 0.5em; }

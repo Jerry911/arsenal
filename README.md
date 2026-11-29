@@ -233,24 +233,39 @@ A Model 4 application ("aanvraag tot het verkrijgen van een vergunning tot het v
 vuurwapen" / "demande d'autorisation de détention") goes to the **governor of the province where you live**;
 in Brussels to the **Hoge Ambtenaar / Haut Fonctionnaire**. Each of them publishes its own form.
 
-Arsenal handles this in two ways:
+Arsenal handles this in three ways:
 
-1. **Official form (preferred).** An administrator uploads the province's *fillable* PDF under
-   **Administration → Province forms** and links each PDF field to an Arsenal data key
-   (applicant name, national register number, weapon 1 calibre, reason check boxes…).
-   Arsenal suggests most links automatically from the field names (NL and FR), and **Test with sample data**
+1. **Official form, included.** Arsenal ships the official Model 4 form of **Antwerpen, Limburg, Oost-Vlaanderen,
+   Vlaams-Brabant and West-Vlaanderen** (versions of November 2026) with every field already linked. Nothing to set
+   up: a member in Gent gets the Oost-Vlaanderen form, filled in with their identity, the weapon(s), the reason,
+   the seller, the other weapons they keep at home (from the inventory) and the household members they chose.
+   - Forms that only have room for one weapon get the weapon pages repeated for every further weapon.
+   - Limburg, Vlaams-Brabant and Oost-Vlaanderen publish flat PDFs (or a Word file); Arsenal adds the form fields
+     itself, so the original document stays untouched.
+   - The included forms and how to update them are described in [`tools/forms/`](tools/forms/README.md).
+
+2. **Official form, your own.** For the other provinces, or when a province publishes a new version, an
+   administrator uploads the *fillable* PDF under **Administration → Province forms** and links each PDF field to
+   an Arsenal data key. Arsenal suggests most links from the field names (NL and FR), and **Test with sample data**
    shows the result. Mappings can be exported and imported, so clubs can share them. See [`templates/`](templates/).
+
+   The included forms use the same mapping, so an administrator can adjust them too if something is off. Changes are
+   kept when Arsenal is updated, and **Reset to the included form** brings back the original.
 
    ![Mapping editor](docs/screenshots/province-form-mapping.png)
 
-2. **Arsenal layout (fallback).** Without an uploaded form, Arsenal generates a complete, clean Model 4 document
+3. **Arsenal layout (fallback).** Without a form, Arsenal generates a complete, clean Model 4 document
    with all the information the forms ask for (identity, weapons table, legitimate reason, origin, licences,
    attachments, declaration and signature box), in Dutch for Flemish provinces, French for Walloon provinces,
    and the user's choice for Brussels. The administrator can add the postal address of each weapons service.
+   Members can also choose this layout for a single request.
+
+A mapping is usually one data key (`applicant.lastName`), but can also be fixed text (`=Gent`), the first filled
+of several keys (`applicant.mobile|applicant.phone`), a translation for list boxes
+(`inventory1.categoryCode[PISTOL=P;REVOLVER=R]`) or a condition
+(`reason.is.PASSIVE_POSSESSION ? weapon1.summary`). The editor explains this next to the fields.
 
 Your province may only accept its own form. Always check the PDF before signing it.
-
-PDFs that are scanned or not fillable cannot be filled automatically; use the Arsenal layout for those provinces.
 
 ---
 
