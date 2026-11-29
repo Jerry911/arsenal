@@ -90,7 +90,15 @@ public class RangeController {
 
     @PostMapping("/staff/visits/{visitId}/check-out")
     public Visit staffCheckOut(@PathVariable Long visitId) {
+        range.signVisit(visitId, current.id());
         return range.checkOutVisit(visitId);
+    }
+
+    /** Sign the visit in the member's shooting log (for self check-ins). */
+    @PostMapping("/staff/visits/{visitId}/sign")
+    public Map<String, Boolean> sign(@PathVariable Long visitId) {
+        range.signVisit(visitId, current.id());
+        return Map.of("signed", true);
     }
 
     public record MailRequest(String audience, String subject, String body) {

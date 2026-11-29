@@ -12,8 +12,9 @@ import java.time.Instant;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** An official (fillable) province PDF uploaded by an administrator, with its field mapping. */
+/** An official (fillable) PDF for a province and form type, uploaded by an administrator, with its field mapping. */
 @Entity
+@jakarta.persistence.Table(name = "form_template")
 public class ProvinceTemplate {
 
     @Id
@@ -22,6 +23,9 @@ public class ProvinceTemplate {
 
     @Enumerated(EnumType.STRING)
     public Province province;
+
+    @Enumerated(EnumType.STRING)
+    public com.pleysje.domain.Enums.FormType formType = com.pleysje.domain.Enums.FormType.MODEL4;
 
     public String fileName;
 

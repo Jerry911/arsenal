@@ -24,6 +24,7 @@ public class AppSettings {
     public String privacyContact;
     /** Check-in records older than this are deleted automatically (GDPR storage limitation). */
     public int dataRetentionMonths = 60;
+    public boolean noticeboardEnabled = true;
     public Instant updatedAt;
 
     @PrePersist

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { api, type Lang, type SessionUser } from './api'
 import { isAdmin, isStaff, useAuth } from './auth'
@@ -18,6 +18,13 @@ import Setup from './pages/Setup'
 import StaffDesk from './pages/StaffDesk'
 import StaffEmail from './pages/StaffEmail'
 import Weapons from './pages/Weapons'
+import AmmoPage from './pages/Ammo'
+import Board from './pages/Board'
+import Exam from './pages/Exam'
+import Household from './pages/Household'
+import LogPage from './pages/Log'
+import Messages from './pages/Messages'
+import { EfpPage, Model9Page } from './pages/OtherForms'
 
 export default function App() {
   const { user, info, loading } = useAuth()
@@ -33,6 +40,7 @@ export default function App() {
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
       <Route path="/register" element={user ? <Navigate to="/" replace /> : <Register />} />
       <Route path="/privacy" element={user ? <Shell><Privacy /></Shell> : <PublicShell><Privacy /></PublicShell>} />
+      <Route path="/exam" element={user ? <Shell><Exam /></Shell> : <PublicShell><Exam /></PublicShell>} />
       <Route path="/*" element={user ? <Shell><PrivateRoutes /></Shell> : <Navigate to="/login" replace state={{ from: location.pathname }} />} />
     </Routes>
   )
@@ -46,6 +54,13 @@ function PrivateRoutes() {
       <Route path="weapons" element={<Weapons />} />
       <Route path="licences" element={<Licences />} />
       <Route path="model4" element={<Model4 />} />
+      <Route path="model9" element={<Model9Page />} />
+      <Route path="efp" element={<EfpPage />} />
+      <Route path="ammo" element={<AmmoPage />} />
+      <Route path="log" element={<LogPage />} />
+      <Route path="household" element={<Household />} />
+      {info?.noticeboardEnabled && <Route path="board" element={<Board />} />}
+      {info?.noticeboardEnabled && <Route path="messages" element={<Messages />} />}
       <Route path="profile" element={<ProfilePage />} />
       {info?.rangeMode && <Route path="range" element={<RangePage />} />}
       {info?.rangeMode && isStaff(user) && <Route path="staff" element={<StaffDesk />} />}
@@ -116,9 +131,17 @@ function Shell({ children }: { children: ReactNode }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
-  const link = (to: string, key: TKey, end = false) => (
+  const [counts, setCounts] = useState({ unreadMessages: 0, newWishMatches: 0 })
+  useEffect(() => {
+    if (!info?.noticeboardEnabled) return
+    const load = () => api<typeof counts>('/api/notifications').then(setCounts, () => {})
+    load()
+    const h = setInterval(load, 60_000)
+    return () => clearInterval(h)
+  }, [info?.noticeboardEnabled])
+  const link = (to: string, key: TKey, end = false, badge = 0) => (
     <NavLink to={to} end={end} onClick={() => setOpen(false)}>
-      {t(key)}
+      {t(key)}{badge > 0 && <span className="nav-badge">{badge}</span>}
     </NavLink>
   )
   return (
@@ -133,9 +156,23 @@ function Shell({ children }: { children: ReactNode }) {
           {link('/', 'nav.dashboard', true)}
           {link('/weapons', 'nav.weapons')}
           {link('/licences', 'nav.licences')}
-          {link('/model4', 'nav.model4')}
+          {link('/ammo', 'nav.ammo')}
+          {link('/log', 'nav.log')}
           {info?.rangeMode && link('/range', 'nav.range')}
+          {link('/household', 'nav.household')}
           {link('/profile', 'nav.profile')}
+          <div className="nav-section">{t('nav.sectionForms')}</div>
+          {link('/model4', 'nav.model4')}
+          {link('/model9', 'nav.model9')}
+          {link('/efp', 'nav.efp')}
+          {link('/exam', 'nav.exam')}
+          {info?.noticeboardEnabled && (
+            <>
+              <div className="nav-section">{t('nav.sectionCommunity')}</div>
+              {link('/board', 'nav.board', false, counts.newWishMatches)}
+              {link('/messages', 'nav.messages', false, counts.unreadMessages)}
+            </>
+          )}
           {info?.rangeMode && isStaff(user) && (
             <>
               <div className="nav-section">{t('nav.sectionRange')}</div>
@@ -162,6 +199,7 @@ function Shell({ children }: { children: ReactNode }) {
             <NavLink to="/privacy" onClick={() => setOpen(false)}>{t('nav.privacy')}</NavLink>
             <button className="link" onClick={async () => { await logout(); navigate('/login') }}>{t('nav.logout')}</button>
           </div>
+          <div className="free-badge" title={t('free.line')}>♥ {t('free.badge')}</div>
           <div className="version">Arsenal {info?.version} · GPL-3.0</div>
         </div>
       </aside>

@@ -2,7 +2,7 @@ package com.pleysje.web;
 
 import com.pleysje.security.CurrentUser;
 import com.pleysje.service.GdprService;
-import com.pleysje.service.Model4Service;
+import com.pleysje.service.FormService;
 import com.pleysje.service.UserService;
 import com.pleysje.web.Dtos.PasswordChange;
 import com.pleysje.web.Dtos.PasswordConfirm;
@@ -33,8 +33,11 @@ public class ProfileController {
     private final CurrentUser current;
     private final UserService users;
     private final GdprService gdpr;
+    private final com.pleysje.service.TransferService transfer;
 
-    public ProfileController(CurrentUser current, UserService users, GdprService gdpr) {
+    public ProfileController(CurrentUser current, UserService users, GdprService gdpr,
+                             com.pleysje.service.TransferService transfer) {
+        this.transfer = transfer;
         this.current = current;
         this.users = users;
         this.gdpr = gdpr;
@@ -43,7 +46,7 @@ public class ProfileController {
     @GetMapping
     public Map<String, Object> get() {
         var u = current.user();
-        return Map.of("profile", Profile.of(u), "missingForModel4", Model4Service.missingProfileFields(u));
+        return Map.of("profile", Profile.of(u), "missingForModel4", FormService.missingProfileFields(u));
     }
 
     @PutMapping
@@ -76,6 +79,23 @@ public class ProfileController {
                 .body(gdpr.export(current.id()));
     }
 
+    /** Everything, including photos and documents, as a ZIP that can be imported in another installation. */
+    @GetMapping("/export.zip")
+    public ResponseEntity<byte[]> exportZip() throws java.io.IOException {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"arsenal-" + LocalDate.now() + ".zip\"")
+                .contentType(MediaType.parseMediaType("application/zip"))
+                .body(transfer.exportZip(current.id()));
+    }
+
+    /** Imports an export ZIP from another Arsenal installation (adds to the existing data). */
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public com.pleysje.service.TransferService.ImportResult importZip(
+            @org.springframework.web.bind.annotation.RequestParam("file") org.springframework.web.multipart.MultipartFile file)
+            throws java.io.IOException {
+        return transfer.importZip(current.id(), file.getBytes());
+    }
+
     /** GDPR: delete the account and all data. Requires the password. */
     @DeleteMapping
     public Map<String, Boolean> delete(@Valid @RequestBody PasswordConfirm req, HttpServletRequest request) {
@@ -90,6 +110,6 @@ public class ProfileController {
 
     @GetMapping("/model4-missing")
     public List<String> missing() {
-        return Model4Service.missingProfileFields(current.user());
+        return FormService.missingProfileFields(current.user());
     }
 }

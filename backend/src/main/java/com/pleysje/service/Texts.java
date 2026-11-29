@@ -74,4 +74,37 @@ public final class Texts {
                     """.formatted(u.firstName, name, l.expiresOn, daysLeft, url);
         };
     }
+
+    static String newMessageSubject(String lang, String from) {
+        return switch (idx(lang)) {
+            case 1 -> "nouveau message de " + from;
+            case 2 -> "new message from " + from;
+            default -> "nieuw bericht van " + from;
+        };
+    }
+
+    static String newMessageBody(String lang, String from, String listing, String url) {
+        String about = listing == null ? "" : " (" + listing + ")";
+        return switch (idx(lang)) {
+            case 1 -> "Vous avez reçu un message de " + from + about + ".\nLisez-le dans Arsenal : " + url + "/messages\n";
+            case 2 -> "You received a message from " + from + about + ".\nRead it in Arsenal: " + url + "/messages\n";
+            default -> "U kreeg een bericht van " + from + about + ".\nLees het in Arsenal: " + url + "/messages\n";
+        };
+    }
+
+    static String wishMatchSubject(String lang, String title) {
+        return switch (idx(lang)) {
+            case 1 -> "nouvelle annonce pour votre liste de souhaits : " + title;
+            case 2 -> "new listing for your wishlist: " + title;
+            default -> "nieuw zoekertje voor uw verlanglijst: " + title;
+        };
+    }
+
+    static String wishMatchBody(String lang, String keywords, String title, String url) {
+        return switch (idx(lang)) {
+            case 1 -> "Une nouvelle annonce correspond à votre recherche \"" + keywords + "\" : " + title + "\n" + url + "/board\n";
+            case 2 -> "A new listing matches your search \"" + keywords + "\": " + title + "\n" + url + "/board\n";
+            default -> "Een nieuw zoekertje past bij uw zoekopdracht \"" + keywords + "\": " + title + "\n" + url + "/board\n";
+        };
+    }
 }

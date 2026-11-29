@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-29
+
+Arsenal stays completely free: no licence key, no subscription, no trial period, no limit on the number of computers.
+
+### Added
+
+- **Photos and documents**: up to 12 photos per weapon, documents (invoices, proof-house certificates, insurance) and
+  links per weapon and per licence. Uploads are checked by content and stored encrypted.
+- **Weapon details**: classification (EU category A/B/C, freely available, deactivated, historical), folding stock,
+  conversion, purchase price and document, sale price and document.
+- **Import from Excel or CSV** with automatic column recognition (Dutch, French, English) and a preview.
+- **Sport shooter licence categories** (A revolver, B pistol, C smooth bore, D rifled, E black powder).
+- **Shooting log** that checks the yearly validation rules (12 signed sessions, 2 quarters, licence anniversary, one
+  session per day) and shows the renewal window. Range check-ins are added automatically; staff check-ins count as signed.
+- **Practice exam** for the sport shooter licence theory test (15 questions, 20 minutes, pass mark 9/15; exam and
+  practice mode; no repeats until all questions were seen), public, with the 196 questions of the FROS question list (2022).
+- **Ammunition** (factory and reloaded) with stock per calibre, **reloading components** and a **reloading list**;
+  loading a batch takes primers, bullets and powder (by charge weight) out of stock.
+- **Model 9** wizard (transfer to a hunter or sport shooter): three copies per weapon, optional update of the weapon list.
+- **European firearms pass** wizard: new application, change or renewal.
+- **Family members and signatures**: draw your own signature and those of family members; used on forms on request.
+- **Cohabitant declarations** generated with the Model 4, with their signatures.
+- **Official province PDFs** for Model 9 and the European firearms pass too, and a mappable *signature image* field.
+- **Noticeboard** with photos, **messages** between users (e-mail addresses stay hidden) and a **wishlist** with in-app
+  and e-mail notifications. Can be switched off by the administrator.
+- **Backup** of the whole installation in one click (database + encryption key, administrators).
+- **Export everything as ZIP** (with photos and documents) and **import** it in another installation.
+
+### Changed
+
+- Licence numbers are now encrypted at rest, like national register numbers and serial numbers.
+- GDPR export and account deletion cover all new data (photos, ammunition, log, family, listings, messages).
+- The README now states plainly that Arsenal is free, without licence keys, subscriptions or device limits.
+
+### Upgrade notes
+
+- The database is migrated automatically (Flyway V2) on H2 and PostgreSQL; uploaded province forms are kept.
+
 ## [1.0.0] - 2026-11-29
 
 First public release.
@@ -53,5 +91,6 @@ First public release.
   - GitHub Actions: CI, and a release workflow that builds the executables, the jar and a multi-arch (amd64/arm64) image.
 - Documentation: README, SECURITY, province mapping guide, GPL-3.0-or-later license.
 
-[Unreleased]: https://github.com/pleysje/arsenal/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/pleysje/arsenal/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/pleysje/arsenal/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/pleysje/arsenal/releases/tag/v1.0.0

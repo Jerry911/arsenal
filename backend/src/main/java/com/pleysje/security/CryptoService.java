@@ -92,6 +92,39 @@ public class CryptoService {
         }
     }
 
+    /** Encrypts binary content (photos, documents, signatures): 12-byte IV followed by ciphertext. */
+    public byte[] encryptBytes(byte[] plain) {
+        if (plain == null) {
+            return null;
+        }
+        try {
+            byte[] iv = new byte[12];
+            RANDOM.nextBytes(iv);
+            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(128, iv));
+            byte[] ct = c.doFinal(plain);
+            byte[] out = new byte[iv.length + ct.length];
+            System.arraycopy(iv, 0, out, 0, iv.length);
+            System.arraycopy(ct, 0, out, iv.length, ct.length);
+            return out;
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Encryption failed", e);
+        }
+    }
+
+    public byte[] decryptBytes(byte[] stored) {
+        if (stored == null) {
+            return null;
+        }
+        try {
+            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, stored, 0, 12));
+            return c.doFinal(stored, 12, stored.length - 12);
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Decryption failed - is the right encryption key configured?", e);
+        }
+    }
+
     public String decrypt(String stored) {
         if (stored == null || stored.isEmpty()) {
             return stored;

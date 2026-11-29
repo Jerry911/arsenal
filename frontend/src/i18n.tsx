@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import type { Lang } from './api'
+import { en2, enums2, fr2, nl2 } from './i18n-extra'
 
 const nl = {
   'app.tagline': 'Wapens en vergunningen voor sportschutters',
@@ -1077,8 +1078,11 @@ const PROVINCE_NAMES: Record<string, [string, string, string]> = {
   BRUSSELS: ['Brussel-Hoofdstad', 'Bruxelles-Capitale', 'Brussels-Capital'],
 }
 
-const dicts: Record<Lang, Dict> = { nl, fr, en }
-export type TKey = keyof Dict
+type FullDict = Dict & typeof nl2
+const dicts: Record<Lang, FullDict> = { nl: { ...nl, ...nl2 }, fr: { ...fr, ...fr2 }, en: { ...en, ...en2 } }
+const nlAll = dicts.nl
+for (const l of ['nl', 'fr', 'en'] as Lang[]) Object.assign(enums[l], enums2[l])
+export type TKey = keyof FullDict
 
 interface I18n {
   lang: Lang
@@ -1123,7 +1127,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const value = useMemo<I18n>(() => {
     const locale = lang === 'fr' ? 'fr-BE' : lang === 'en' ? 'en-GB' : 'nl-BE'
     const t = (key: TKey, vars?: Record<string, string | number>) => {
-      let s: string = dicts[lang][key] ?? nl[key] ?? key
+      let s: string = dicts[lang][key] ?? nlAll[key] ?? key
       if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll('{' + k + '}', String(v))
       return s
     }
@@ -1139,7 +1143,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       error: (err) => {
         const code = (err as { code?: string })?.code
         const key = ('err.' + code) as TKey
-        if (code && key in nl) return t(key)
+        if (code && key in nlAll) return t(key)
         return (err as Error)?.message || t('err.generic')
       },
     }

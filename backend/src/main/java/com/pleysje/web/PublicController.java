@@ -29,7 +29,8 @@ public class PublicController {
 
     public record Info(String name, String version, boolean setupRequired, boolean rangeMode, boolean registrationOpen,
                        String rangeName, String rangeAddress, String rangeEmail, String rangePhone,
-                       String privacyContact, int dataRetentionMonths, boolean mailEnabled) {
+                       String privacyContact, int dataRetentionMonths, boolean mailEnabled,
+                       boolean noticeboardEnabled) {
     }
 
     @GetMapping("/info")
@@ -38,6 +39,6 @@ public class PublicController {
         BuildProperties b = build.getIfAvailable();
         return new Info("Arsenal", b == null ? "dev" : b.getVersion(), setup.setupRequired(), s.rangeMode,
                 s.registrationOpen, s.rangeName, s.rangeAddress, s.rangeEmail, s.rangePhone, s.privacyContact,
-                s.dataRetentionMonths, mail.enabled());
+                s.dataRetentionMonths, mail.enabled(), s.noticeboardEnabled);
     }
 }

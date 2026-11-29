@@ -4,7 +4,7 @@ import com.pleysje.domain.Enums.WeaponStatus;
 import com.pleysje.repo.LicenceRepository;
 import com.pleysje.repo.WeaponRepository;
 import com.pleysje.security.CurrentUser;
-import com.pleysje.service.Model4Service;
+import com.pleysje.service.FormService;
 import com.pleysje.web.Dtos.LicenceDto;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +34,6 @@ public class DashboardController {
                 "weaponsApplied", ws.stream().filter(w -> w.status == WeaponStatus.APPLIED || w.status == WeaponStatus.PLANNED).count(),
                 "licences", ls.size(),
                 "attention", ls.stream().filter(l -> !"VALID".equals(l.state())).toList(),
-                "missingForModel4", Model4Service.missingProfileFields(current.user()));
+                "missingForModel4", FormService.missingProfileFields(current.user()));
     }
 }

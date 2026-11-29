@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { api } from '../api'
+import { api, downloadFile } from '../api'
 import { useAuth } from '../auth'
 import { Alert, Card, Check, ErrorText, Field, Page, useLoad } from '../components/ui'
 import { useI18n } from '../i18n'
 
 interface Settings {
-  rangeMode: boolean; registrationOpen: boolean; rangeName?: string; rangeAddress?: string; rangeEmail?: string
+  rangeMode: boolean; registrationOpen: boolean; noticeboardEnabled: boolean; rangeName?: string; rangeAddress?: string; rangeEmail?: string
   rangePhone?: string; privacyContact?: string; dataRetentionMonths: number
 }
 
@@ -40,6 +40,7 @@ export default function AdminSettings() {
         <div className="stack">
           <Check checked={s.rangeMode} onChange={(v) => setS({ ...s, rangeMode: v })}>{t('admin.rangeMode')}</Check>
           <Check checked={s.registrationOpen} onChange={(v) => setS({ ...s, registrationOpen: v })}>{t('admin.registrationOpen')}</Check>
+          <Check checked={s.noticeboardEnabled} onChange={(v) => setS({ ...s, noticeboardEnabled: v })}>{t('admin.noticeboard')}</Check>
         </div>
         <div className="form-grid" style={{ marginTop: 18 }}>
           <Field label={t('admin.rangeName')}><input {...str('rangeName')} /></Field>
@@ -51,6 +52,10 @@ export default function AdminSettings() {
             <input type="number" min={0} max={240} value={s.dataRetentionMonths} onChange={(e) => setS({ ...s, dataRetentionMonths: Number(e.target.value) })} />
           </Field>
         </div>
+      </Card>
+      <Card title={t('admin.backup')}>
+        <p className="muted">{t('admin.backupText')}</p>
+        <button className="btn" onClick={() => downloadFile('/api/admin/backup', 'arsenal-backup.zip').catch(setError)}>{t('admin.backupDownload')}</button>
       </Card>
     </Page>
   )

@@ -27,7 +27,9 @@ public record Model4Payload(
         LocalDate date,
         List<String> attachments,
         @Size(max = 2000) String remarks,
-        boolean builtInLayout) {
+        boolean builtInLayout,
+        List<Long> cohabitantIds,
+        boolean signApplicant) {
 
     public record WeaponItem(
             Long weaponId,

@@ -16,6 +16,8 @@ import java.util.Map;
 public final class Model4Data {
 
     public static final int MAX_WEAPONS = 6;
+    /** Special mapping value: draw the signature image on the field's position. */
+    public static final String SIGNATURE_IMAGE = "sign.signatureImage";
     private static final DateTimeFormatter BE_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private Model4Data() {
@@ -89,6 +91,7 @@ public final class Model4Data {
         k.add(new KeyInfo("sign.place", "Plaats ondertekening"));
         k.add(new KeyInfo("sign.date", "Datum ondertekening"));
         k.add(new KeyInfo("sign.placeAndDate", "Plaats en datum"));
+        k.add(new KeyInfo(SIGNATURE_IMAGE, "Handtekening aanvrager (afbeelding in dit veld)"));
         k.add(new KeyInfo("remarks", "Opmerkingen"));
         k.add(new KeyInfo("authority", "Bevoegde overheid"));
         return k;
@@ -96,51 +99,12 @@ public final class Model4Data {
 
     public static Map<String, String> build(User u, Model4Payload p, String lang) {
         Map<String, String> m = new LinkedHashMap<>();
-        m.put("applicant.lastName", nz(u.lastName));
-        m.put("applicant.firstName", nz(u.firstName));
-        m.put("applicant.fullName", u.fullName());
-        m.put("applicant.birthDate", date(u.birthDate));
-        m.put("applicant.birthDay", u.birthDate == null ? "" : "%02d".formatted(u.birthDate.getDayOfMonth()));
-        m.put("applicant.birthMonth", u.birthDate == null ? "" : "%02d".formatted(u.birthDate.getMonthValue()));
-        m.put("applicant.birthYear", u.birthDate == null ? "" : String.valueOf(u.birthDate.getYear()));
-        m.put("applicant.birthPlace", nz(u.birthPlace));
-        m.put("applicant.birthPlaceAndDate", join(", ", u.birthPlace, date(u.birthDate)));
-        m.put("applicant.nationalNumber", nz(u.nationalNumber));
-        m.put("applicant.nationalNumberDigits", nz(u.nationalNumber).replaceAll("\\D", ""));
-        m.put("applicant.nationality", nz(u.nationality));
-        m.put("applicant.profession", nz(u.profession));
-        m.put("applicant.street", nz(u.street));
-        m.put("applicant.houseNumber", nz(u.houseNumber));
-        m.put("applicant.box", nz(u.box));
-        String streetNr = join(" ", u.street, u.houseNumber) + (u.box == null ? "" : ("fr".equals(lang) ? " bte " : " bus ") + u.box);
-        m.put("applicant.streetAndNumber", streetNr.trim());
-        m.put("applicant.postalCode", nz(u.postalCode));
-        m.put("applicant.city", nz(u.city));
-        m.put("applicant.postalCodeAndCity", join(" ", u.postalCode, u.city));
-        m.put("applicant.country", nz(u.country));
-        m.put("applicant.address", join(", ", streetNr.trim(), join(" ", u.postalCode, u.city)));
-        m.put("applicant.phone", nz(u.phone));
-        m.put("applicant.mobile", nz(u.mobile));
-        m.put("applicant.email", nz(u.email));
+        applicant(m, u, lang);
 
         List<Model4Payload.WeaponItem> ws = p.weapons();
         m.put("weapons.count", String.valueOf(ws.size()));
         for (int i = 0; i < Math.min(ws.size(), MAX_WEAPONS); i++) {
-            var w = ws.get(i);
-            String pre = "weapon" + (i + 1) + ".";
-            String cat = Labels.category(lang, w.category());
-            String act = Labels.action(lang, w.actionType());
-            m.put(pre + "category", cat);
-            m.put(pre + "action", act);
-            m.put(pre + "type", act.isEmpty() ? cat : cat + " " + act);
-            m.put(pre + "make", nz(w.make()));
-            m.put(pre + "model", nz(w.model()));
-            m.put(pre + "makeModel", join(" - ", w.make(), w.model()));
-            m.put(pre + "calibre", nz(w.calibre()));
-            m.put(pre + "serialNumber", nz(w.serialNumber()));
-            m.put(pre + "capacity", w.capacity() == null ? "" : w.capacity().toString());
-            m.put(pre + "barrelLength", w.barrelLengthMm() == null ? "" : w.barrelLengthMm().toString());
-            m.put(pre + "totalLength", w.totalLengthMm() == null ? "" : w.totalLengthMm().toString());
+            weapon(m, "weapon" + (i + 1) + ".", ws.get(i), lang);
         }
 
         m.put("reason.label", Labels.reason(lang, p.reason()));
@@ -174,15 +138,63 @@ public final class Model4Data {
         return m;
     }
 
-    static String date(LocalDate d) {
+    /** Applicant (the logged in user) keys: applicant.* */
+    public static void applicant(Map<String, String> m, User u, String lang) {
+        m.put("applicant.lastName", nz(u.lastName));
+        m.put("applicant.firstName", nz(u.firstName));
+        m.put("applicant.fullName", u.fullName());
+        m.put("applicant.birthDate", date(u.birthDate));
+        m.put("applicant.birthDay", u.birthDate == null ? "" : "%02d".formatted(u.birthDate.getDayOfMonth()));
+        m.put("applicant.birthMonth", u.birthDate == null ? "" : "%02d".formatted(u.birthDate.getMonthValue()));
+        m.put("applicant.birthYear", u.birthDate == null ? "" : String.valueOf(u.birthDate.getYear()));
+        m.put("applicant.birthPlace", nz(u.birthPlace));
+        m.put("applicant.birthPlaceAndDate", join(", ", u.birthPlace, date(u.birthDate)));
+        m.put("applicant.nationalNumber", nz(u.nationalNumber));
+        m.put("applicant.nationalNumberDigits", nz(u.nationalNumber).replaceAll("\\D", ""));
+        m.put("applicant.nationality", nz(u.nationality));
+        m.put("applicant.profession", nz(u.profession));
+        m.put("applicant.street", nz(u.street));
+        m.put("applicant.houseNumber", nz(u.houseNumber));
+        m.put("applicant.box", nz(u.box));
+        String streetNr = join(" ", u.street, u.houseNumber) + (u.box == null ? "" : ("fr".equals(lang) ? " bte " : " bus ") + u.box);
+        m.put("applicant.streetAndNumber", streetNr.trim());
+        m.put("applicant.postalCode", nz(u.postalCode));
+        m.put("applicant.city", nz(u.city));
+        m.put("applicant.postalCodeAndCity", join(" ", u.postalCode, u.city));
+        m.put("applicant.country", nz(u.country));
+        m.put("applicant.address", join(", ", streetNr.trim(), join(" ", u.postalCode, u.city)));
+        m.put("applicant.phone", nz(u.phone));
+        m.put("applicant.mobile", nz(u.mobile));
+        m.put("applicant.email", nz(u.email));
+
+    }
+
+    /** Keys of one weapon under the given prefix (e.g. "weapon1."). */
+    public static void weapon(Map<String, String> m, String pre, Model4Payload.WeaponItem w, String lang) {
+        String cat = Labels.category(lang, w.category());
+        String act = Labels.action(lang, w.actionType());
+        m.put(pre + "category", cat);
+        m.put(pre + "action", act);
+        m.put(pre + "type", act.isEmpty() ? cat : cat + " " + act);
+        m.put(pre + "make", nz(w.make()));
+        m.put(pre + "model", nz(w.model()));
+        m.put(pre + "makeModel", join(" - ", w.make(), w.model()));
+        m.put(pre + "calibre", nz(w.calibre()));
+        m.put(pre + "serialNumber", nz(w.serialNumber()));
+        m.put(pre + "capacity", w.capacity() == null ? "" : w.capacity().toString());
+        m.put(pre + "barrelLength", w.barrelLengthMm() == null ? "" : w.barrelLengthMm().toString());
+        m.put(pre + "totalLength", w.totalLengthMm() == null ? "" : w.totalLengthMm().toString());
+    }
+
+    public static String date(LocalDate d) {
         return d == null ? "" : BE_DATE.format(d);
     }
 
-    static String nz(String s) {
+    public static String nz(String s) {
         return s == null ? "" : s;
     }
 
-    static String join(String sep, String... parts) {
+    public static String join(String sep, String... parts) {
         StringBuilder sb = new StringBuilder();
         for (String s : parts) {
             if (s != null && !s.isBlank()) {
