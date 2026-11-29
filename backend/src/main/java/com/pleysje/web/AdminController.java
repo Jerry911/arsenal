@@ -11,6 +11,7 @@ import com.pleysje.pdf.FormData;
 import com.pleysje.pdf.Model4Data;
 import com.pleysje.pdf.Model9Payload;
 import com.pleysje.pdf.Model4Payload;
+import com.pleysje.pdf.SampleData;
 import com.pleysje.pdf.TemplateFiller;
 import com.pleysje.repo.ProvinceTemplateRepository;
 import com.pleysje.repo.UserRepository;
@@ -59,9 +60,14 @@ public class AdminController {
     private final ProvinceTemplateRepository templates;
     private final CurrentUser current;
     private final JsonMapper json;
+    private final com.pleysje.service.BundledForms bundled;
+    private final com.pleysje.service.FormService forms;
 
     public AdminController(UserRepository users, UserService userService, SettingsService settings,
-                           ProvinceTemplateRepository templates, CurrentUser current, JsonMapper json) {
+                           ProvinceTemplateRepository templates, CurrentUser current, JsonMapper json,
+                           com.pleysje.service.BundledForms bundled, com.pleysje.service.FormService forms) {
+        this.bundled = bundled;
+        this.forms = forms;
         this.users = users;
         this.userService = userService;
         this.settings = settings;
@@ -161,7 +167,8 @@ public class AdminController {
     // ---------------- province templates ----------------
 
     public record TemplateSummary(String province, String nameNl, String nameFr, String fileName, Instant uploadedAt,
-                                  int fieldCount, int mappedCount, String authorityAddress) {
+                                  int fieldCount, int mappedCount, String authorityAddress, boolean bundled,
+                                  boolean customised, boolean bundledAvailable) {
     }
 
     @GetMapping("/templates")
@@ -180,7 +187,9 @@ public class AdminController {
                 mapped = (int) mapping(t).values().stream().filter(v -> v != null && !v.isBlank()).count();
             }
             return new TemplateSummary(p.name(), p.nameNl(), p.nameFr(), t == null ? null : t.fileName,
-                    t == null ? null : t.uploadedAt, fields, mapped, t == null ? null : t.authorityAddress);
+                    t == null ? null : t.updatedAt, fields, mapped, t == null ? null : t.authorityAddress,
+                    t != null && t.pdf != null && t.bundledVersion != null, t != null && t.customised,
+                    bundled.find(p, form).isPresent());
         }).toList();
     }
 
@@ -195,6 +204,15 @@ public class AdminController {
         out.put("fileName", t == null ? null : t.fileName);
         out.put("authorityAddress", t == null ? null : t.authorityAddress);
         out.put("fields", t == null || t.pdf == null ? List.of() : TemplateFiller.fields(t.pdf));
+        out.put("weaponsPerForm", t == null ? null : t.weaponsPerForm);
+        out.put("weaponPages", t == null ? null : t.weaponPages);
+        var b = bundled.find(province, form);
+        out.put("bundled", t != null && t.pdf != null && t.bundledVersion != null);
+        out.put("customised", t != null && t.customised);
+        out.put("bundledAvailable", b.isPresent());
+        out.put("bundledTitle", b.map(x -> x.definition().title()).orElse(null));
+        out.put("bundledSource", b.map(x -> x.definition().source()).orElse(null));
+        out.put("bundledVersion", b.map(x -> x.definition().version()).orElse(null));
         out.put("mapping", t == null ? Map.of() : mapping(t));
         out.put("keys", switch (form) {
             case MODEL9 -> FormData.model9Catalogue();
@@ -229,11 +247,14 @@ public class AdminController {
             mapping.put(f.name(), f.suggestion() == null ? "" : f.suggestion());
         }
         t.mappingJson = json.writeValueAsString(mapping);
+        t.bundledVersion = null;
+        t.customised = true;
         templates.save(t);
         return template(province, form);
     }
 
-    public record TemplateUpdate(Map<String, String> mapping, String authorityAddress) {
+    public record TemplateUpdate(Map<String, String> mapping, String authorityAddress, Integer weaponsPerForm,
+                                 String weaponPages) {
     }
 
     @PutMapping("/templates/{province}")
@@ -244,8 +265,26 @@ public class AdminController {
         t.province = province;
         t.formType = form;
         if (req.mapping() != null) {
-            t.mappingJson = json.writeValueAsString(req.mapping());
+            String newMapping = json.writeValueAsString(req.mapping());
+            if (!newMapping.equals(json.writeValueAsString(mapping(t)))) {
+                t.customised = true; // keep the administrator's mapping when a newer bundled form ships
+            }
+            t.mappingJson = newMapping;
         }
+        if (req.weaponPages() != null && !req.weaponPages().isBlank()) {
+            try {
+                TemplateFiller.pages(req.weaponPages());
+            } catch (IllegalArgumentException e) {
+                throw ApiException.bad("pages_invalid", "Use page numbers like 2 or 4-9");
+            }
+        }
+        Integer perForm = req.weaponsPerForm() == null || req.weaponsPerForm() < 1 ? null : req.weaponsPerForm();
+        String pages = blank(req.weaponPages());
+        if (!java.util.Objects.equals(perForm, t.weaponsPerForm) || !java.util.Objects.equals(pages, t.weaponPages)) {
+            t.customised = true;
+        }
+        t.weaponsPerForm = perForm;
+        t.weaponPages = pages;
         t.authorityAddress = blank(req.authorityAddress());
         templates.save(t);
         return template(province, form);
@@ -259,8 +298,26 @@ public class AdminController {
             t.pdf = null;
             t.fileName = null;
             t.mappingJson = "{}";
+            t.bundledVersion = null;
+            t.weaponsPerForm = null;
+            t.weaponPages = null;
+            t.customised = true; // the administrator chose the built-in layout: do not reinstall the bundled form
             templates.save(t);
         });
+        return template(province, form);
+    }
+
+    /** Back to the official form and mapping that ship with Arsenal. */
+    @PostMapping("/templates/{province}/reset")
+    @Transactional
+    public Map<String, Object> resetToBundled(@PathVariable Province province, @RequestParam(defaultValue = "MODEL4") FormType form)
+            throws IOException {
+        var b = bundled.find(province, form).orElseThrow(ApiException::notFound);
+        ProvinceTemplate t = templates.findByProvinceAndFormType(province, form).orElseGet(ProvinceTemplate::new);
+        t.province = province;
+        t.formType = form;
+        bundled.apply(t, b);
+        templates.save(t);
         return template(province, form);
     }
 
@@ -275,6 +332,8 @@ public class AdminController {
         out.put("formType", form.name());
         out.put("pdfFileName", t.fileName);
         out.put("authorityAddress", t.authorityAddress);
+        out.put("weaponsPerForm", t.weaponsPerForm);
+        out.put("weaponPages", t.weaponPages);
         out.put("mapping", mapping(t));
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + province.name().toLowerCase() + "." + form.name().toLowerCase() + ".mapping.json\"")
@@ -292,11 +351,13 @@ public class AdminController {
         }
         String lang = province.formLanguage("nl");
         Map<String, String> data = switch (form) {
-            case MODEL9 -> FormData.model9(sampleUser(), sampleModel9(province), samplePayload(province).weapons().getFirst(), lang);
-            case EFP -> FormData.efp(sampleUser(), sampleEfp(province), lang);
-            default -> Model4Data.build(sampleUser(), samplePayload(province), lang);
+            case MODEL9 -> FormData.model9(SampleData.user(), SampleData.model9(province), SampleData.model4(province).weapons().getFirst(), lang);
+            case EFP -> FormData.efp(SampleData.user(), SampleData.efp(province), lang);
+            default -> Model4Data.build(SampleData.user(), SampleData.model4(province), lang);
         };
-        byte[] pdf = TemplateFiller.fill(t.pdf, mapping(t), data, false);
+        byte[] pdf = form == FormType.MODEL4
+                ? forms.fillModel4Template(t, SampleData.user(), SampleData.model4(province), lang, null, SampleData.inventory(), SampleData.cohabitants())
+                : TemplateFiller.fill(t.pdf, mapping(t), data, false);
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"test-" + province.name().toLowerCase() + ".pdf\"")
                 .body(pdf);
@@ -323,46 +384,4 @@ public class AdminController {
     private static String blank(String s) {
         return s == null || s.isBlank() ? null : s.trim();
     }
-
-    static User sampleUser() {
-        User u = new User();
-        u.firstName = "Jan";
-        u.lastName = "Peeters";
-        u.birthDate = LocalDate.of(1985, 4, 12);
-        u.birthPlace = "Gent";
-        u.nationalNumber = "85.04.12-123.45";
-        u.nationality = "Belg";
-        u.profession = "Bediende";
-        u.street = "Voorbeeldstraat";
-        u.houseNumber = "12";
-        u.box = "3";
-        u.postalCode = "9000";
-        u.city = "Gent";
-        u.country = "België";
-        u.phone = "09 123 45 67";
-        u.mobile = "0470 12 34 56";
-        u.email = "jan.peeters@example.org";
-        return u;
-    }
-
-    static Model4Payload samplePayload(Province p) {
-        var w = new Model4Payload.WeaponItem(null, com.pleysje.domain.Enums.WeaponCategory.PISTOL,
-                com.pleysje.domain.Enums.ActionType.SEMI_AUTOMATIC, "Glock", "17 Gen5", "9x19mm", "ABC123", 17, 114, 202, false);
-        return new Model4Payload(p, null, com.pleysje.domain.Enums.Model4Reason.SPORT_SHOOTING, "Sportschieten ISSF/IPSC",
-                List.of(w), new Model4Payload.Seller("DEALER", "Wapenhandel Voorbeeld", "AH-12345", "Marktplein 1, 9000 Gent"),
-                "SSL-123456", LocalDate.now().plusYears(2), "Schietclub Voorbeeld", null, "Gent", LocalDate.now(),
-                List.of("ID_COPY", "MEDICAL_CERTIFICATE", "SPORT_LICENCE_COPY"), "Testaanvraag", false, List.of(), false);
-    }
-
-    static Model9Payload sampleModel9(Province p) {
-        return new Model9Payload(p, null, "TRANSFEROR", new Model9Payload.Party("Janssens", "Marie", LocalDate.of(1990, 2, 3),
-                "Brugge", "90.02.03-123.45", "Kerkplein", "1", null, "8000", "Brugge"), "SPORT_SHOOTER_LICENCE", "SSL-654321",
-                LocalDate.now().plusYears(1), "B,D", samplePayload(p).weapons(), LocalDate.now(), "Gent", false, false);
-    }
-
-    static EfpPayload sampleEfp(Province p) {
-        return new EfpPayload(p, null, "MODIFY", "BE-EFP-0001", LocalDate.now().plusYears(3), samplePayload(p).weapons(),
-                java.util.List.of(), "Gent", LocalDate.now(), List.of("PHOTO", "ID_COPY", "LICENCE_COPIES"), null, false);
-    }
-
 }

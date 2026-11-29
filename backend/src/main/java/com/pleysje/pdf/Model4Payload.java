@@ -31,6 +31,13 @@ public record Model4Payload(
         List<Long> cohabitantIds,
         boolean signApplicant) {
 
+    /** The same request with other weapons (used to fill one copy of a form per group of weapons). */
+    public Model4Payload withWeapons(List<WeaponItem> items) {
+        return new Model4Payload(province, language, reason, reasonDetails, items, seller, sportLicenceNumber,
+                sportLicenceExpiry, clubName, huntingPermitNumber, place, date, attachments, remarks, builtInLayout,
+                cohabitantIds, signApplicant);
+    }
+
     public record WeaponItem(
             Long weaponId,
             @NotNull WeaponCategory category,

@@ -38,6 +38,18 @@ public class ProvinceTemplate {
     /** Postal address of the weapons service, printed on the built-in layout. */
     public String authorityAddress;
 
+    /** Weapons that fit on one copy of the form; more weapons repeat {@link #weaponPages}. Null: no limit. */
+    public Integer weaponsPerForm;
+
+    /** Pages repeated for every extra group of weapons, e.g. "2" or "4-9". Null: the whole form. */
+    public String weaponPages;
+
+    /** Version of the bundled official form this template comes from; null when uploaded by an administrator. */
+    public String bundledVersion;
+
+    /** True once an administrator changed the mapping or the PDF; bundled updates then leave it alone. */
+    public boolean customised;
+
     public Instant uploadedAt;
     public Instant updatedAt;
 

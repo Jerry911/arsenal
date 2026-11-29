@@ -4,8 +4,10 @@ Every province (and Brussels) publishes its own Model 4 application form. Arsena
 the **official fillable PDF** directly, once an administrator has linked ("mapped") the PDF's
 form fields to Arsenal's data.
 
-This folder is the place to **share mappings** with other Arsenal users, so not every club has
-to do the work again.
+The official forms of **Antwerpen, Limburg, Oost-Vlaanderen, Vlaams-Brabant and West-Vlaanderen** are
+already included with Arsenal, with their mapping (see [`tools/forms/`](../tools/forms/README.md)). This folder is
+the place to **share mappings** for the other provinces, or for a newer version of a form, so not every club has to
+do the work again.
 
 ## Using a mapping
 

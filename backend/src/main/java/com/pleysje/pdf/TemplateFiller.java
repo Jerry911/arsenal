@@ -61,8 +61,11 @@ public final class TemplateFiller {
                     type = "checkbox";
                     options = new ArrayList<>(cb.getOnValues());
                 } else if (f instanceof PDRadioButton rb) {
-                    type = "radio";
-                    options = new ArrayList<>(rb.getOnValues());
+                    // one row per option: "field#option" is mapped to a yes/no data key, like a checkbox
+                    for (String opt : rb.getOnValues()) {
+                        out.add(new FieldInfo(f.getFullyQualifiedName() + OPTION + opt, "radio-option", List.of(opt), null));
+                    }
+                    continue;
                 } else if (f instanceof PDChoice ch) {
                     type = "choice";
                     options = ch.getOptionsExportValues();
@@ -93,12 +96,20 @@ public final class TemplateFiller {
             if (form == null) {
                 throw new IOException("PDF has no form fields");
             }
+            Map<PDRadioButton, String> radios = new LinkedHashMap<>();
             for (Map.Entry<String, String> e : mapping.entrySet()) {
                 String source = e.getValue();
                 if (source == null || source.isBlank()) {
                     continue;
                 }
-                PDField f = form.getField(e.getKey());
+                String fieldName = e.getKey();
+                String option = null;
+                PDField f = form.getField(fieldName);
+                int hash = fieldName.lastIndexOf(OPTION);
+                if (f == null && hash > 0) {
+                    f = form.getField(fieldName.substring(0, hash));
+                    option = fieldName.substring(hash + 1);
+                }
                 if (f == null) {
                     continue;
                 }
@@ -109,11 +120,24 @@ public final class TemplateFiller {
                     }
                     continue;
                 }
-                String value = source.startsWith("=") ? source.substring(1) : data.getOrDefault(source, "");
+                String value = eval(source, data);
+                if (option != null) {
+                    if (f instanceof PDRadioButton rb && truthy(value) && !radios.containsKey(rb)) {
+                        radios.put(rb, option);
+                    }
+                    continue;
+                }
                 try {
                     set(f, value);
                 } catch (Exception ex) {
                     log.warn("Could not fill field '{}': {}", e.getKey(), ex.getMessage());
+                }
+            }
+            for (Map.Entry<PDRadioButton, String> r : radios.entrySet()) {
+                try {
+                    r.getKey().setValue(r.getValue());
+                } catch (Exception ex) {
+                    log.warn("Could not select '{}' in '{}': {}", r.getValue(), r.getKey().getFullyQualifiedName(), ex.getMessage());
                 }
             }
             if (flatten) {
@@ -175,8 +199,159 @@ public final class TemplateFiller {
         }
     }
 
+    /** Separates a radio button group from one of its options in a mapping key: {@code "Type#pistool"}. */
+    public static final String OPTION = "#";
+
+    static boolean truthy(String value) {
+        return value != null && !value.isBlank() && !Set.of("false", "0", "no", "nee", "non").contains(value.trim().toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Evaluates a mapping value:
+     * <ul>
+     *   <li>{@code applicant.lastName}: a data key</li>
+     *   <li>{@code =text}: literal text</li>
+     *   <li>{@code a|b|=text}: the first alternative that is not empty</li>
+     *   <li>{@code weapon1.categoryCode[PISTOL=P;REVOLVER=R;*=?]}: translates the value (e.g. to the options of a list box);
+     *       {@code *} matches anything else, no match gives an empty value</li>
+     *   <li>{@code reason.is.PASSIVE_POSSESSION & weapon1.isLong ? weapon1.summary}: only when every condition before the
+     *       {@code ?} has a value (not empty, "0", "false", "nee", ...); {@code !key} means "key has no value"</li>
+     * </ul>
+     */
+    public static String eval(String expression, Map<String, String> data) {
+        if (expression == null) {
+            return "";
+        }
+        for (String alt : splitAlternatives(expression)) {
+            String v = term(alt.trim(), data);
+            if (!v.isBlank()) {
+                return v;
+            }
+        }
+        return "";
+    }
+
+    private static List<String> splitAlternatives(String expression) {
+        List<String> out = new ArrayList<>();
+        int depth = 0;
+        int start = 0;
+        for (int i = 0; i < expression.length(); i++) {
+            char c = expression.charAt(i);
+            if (c == '[') {
+                depth++;
+            } else if (c == ']') {
+                depth = Math.max(0, depth - 1);
+            } else if (c == '|' && depth == 0 && !expression.substring(start, i).trim().startsWith("=")) {
+                out.add(expression.substring(start, i));
+                start = i + 1;
+            }
+        }
+        out.add(expression.substring(start));
+        return out;
+    }
+
+    private static String term(String t, Map<String, String> data) {
+        int q = t.indexOf(" ? ");
+        if (q > 0 && !t.startsWith("=")) {
+            for (String cond : t.substring(0, q).split("&")) {
+                if (!truthy(term(cond.trim(), data))) {
+                    return "";
+                }
+            }
+            return term(t.substring(q + 3).trim(), data);
+        }
+        if (t.startsWith("=")) {
+            return t.substring(1);
+        }
+        if (t.startsWith("!")) {
+            return truthy(term(t.substring(1).trim(), data)) ? "" : "X";
+        }
+        int open = t.indexOf('[');
+        if (open > 0 && t.endsWith("]")) {
+            String raw = data.getOrDefault(t.substring(0, open).trim(), "");
+            String fallback = "";
+            for (String pair : t.substring(open + 1, t.length() - 1).split(";")) {
+                int eq = pair.indexOf('=');
+                if (eq < 0) {
+                    continue;
+                }
+                String from = pair.substring(0, eq).trim();
+                String to = pair.substring(eq + 1);
+                if (from.equals("*")) {
+                    fallback = to;
+                } else if (!raw.isBlank() && from.equalsIgnoreCase(raw.trim())) {
+                    return to;
+                }
+            }
+            return raw.isBlank() ? "" : fallback;
+        }
+        return data.getOrDefault(t, "");
+    }
+
+    /**
+     * Combines filled copies of one form: the first copy completely, then from every further copy only the given
+     * pages (1-based; empty: all pages), inserted after the same pages of the previous copy.
+     */
+    public static byte[] repeatPages(List<byte[]> copies, List<Integer> pages) throws IOException {
+        List<PDDocument> open = new ArrayList<>();
+        try {
+            PDDocument target = Loader.loadPDF(copies.getFirst());
+            open.add(target);
+            int count = target.getNumberOfPages();
+            List<Integer> repeat = pages.isEmpty()
+                    ? java.util.stream.IntStream.rangeClosed(1, count).boxed().toList()
+                    : pages.stream().filter(n -> n >= 1 && n <= count).toList();
+            PDPage after = target.getPage(repeat.isEmpty() ? count - 1 : repeat.getLast() - 1);
+            for (byte[] copy : copies.subList(1, copies.size())) {
+                PDDocument src = Loader.loadPDF(copy);
+                open.add(src);
+                for (int n : repeat) {
+                    PDPage page = src.getPage(n - 1);
+                    target.getPages().insertAfter(page, after);
+                    after = page;
+                }
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            target.save(out);
+            return out.toByteArray();
+        } finally {
+            for (PDDocument d : open) {
+                d.close();
+            }
+        }
+    }
+
+    /** Parses "2", "1-2" or "4-9, 11" into page numbers. Blank gives an empty list (meaning all pages). */
+    public static List<Integer> pages(String spec) {
+        List<Integer> out = new ArrayList<>();
+        if (spec == null || spec.isBlank()) {
+            return out;
+        }
+        for (String part : spec.split(",")) {
+            String t = part.trim();
+            if (t.isEmpty()) {
+                continue;
+            }
+            int dash = t.indexOf('-');
+            try {
+                if (dash > 0) {
+                    int from = Integer.parseInt(t.substring(0, dash).trim());
+                    int to = Integer.parseInt(t.substring(dash + 1).trim());
+                    for (int i = from; i <= to; i++) {
+                        out.add(i);
+                    }
+                } else {
+                    out.add(Integer.parseInt(t));
+                }
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("Invalid page list: " + spec);
+            }
+        }
+        return out.stream().distinct().sorted().toList();
+    }
+
     private static void set(PDField f, String value) throws IOException {
-        boolean truthy = value != null && !value.isBlank() && !Set.of("false", "0", "no", "nee", "non").contains(value.toLowerCase(Locale.ROOT));
+        boolean truthy = truthy(value);
         if (f instanceof PDCheckBox cb) {
             if (truthy) {
                 cb.check();

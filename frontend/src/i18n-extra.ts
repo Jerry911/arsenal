@@ -2,6 +2,21 @@
 import type { Lang } from './api'
 
 export const nl2 = {
+  'tpl.bundled': 'Officieel formulier meegeleverd',
+  'tpl.customised': 'aangepast',
+  'tpl.bundledInfo': 'Arsenal levert het officiële formulier van deze provincie mee ({title}, versie {version}), met de velden al gekoppeld. Leden kunnen het meteen gebruiken. Klopt er iets niet, pas dan hieronder de koppeling aan.',
+  'tpl.bundledCustomised': 'U heeft dit formulier of de koppeling aangepast. Nieuwe versies van Arsenal laten uw aanpassingen ongemoeid.',
+  'tpl.bundledAvailable': 'Voor deze provincie levert Arsenal een officieel formulier met kant-en-klare koppeling mee.',
+  'tpl.reset': 'Terugzetten naar meegeleverd formulier',
+  'tpl.resetConfirm': 'Het meegeleverde formulier en de standaardkoppeling terugzetten? Uw eigen PDF en koppeling voor deze provincie gaan verloren.',
+  'tpl.weaponsPerForm': 'Wapens per formulier',
+  'tpl.weaponsPerFormHint': 'Leeg: alle wapens op één formulier. Bij meer wapens worden de wapenpagina\'s herhaald.',
+  'tpl.weaponPages': 'Wapenpagina\'s',
+  'tpl.weaponPagesHint': 'Pagina\'s die per extra wapen herhaald worden, bv. 2 of 1-2. Leeg: het hele formulier.',
+  'tpl.filter': 'Zoek een veld…',
+  'tpl.option': 'keuze',
+  'tpl.syntaxTitle': 'Hoe vul ik een koppeling in?',
+  'tpl.syntax': 'Een gegevenssleutel (bv. applicant.lastName) · =tekst voor vaste tekst · a|b: de eerste die ingevuld is · weapon1.categoryCode[PISTOL=P;REVOLVER=R] vertaalt een waarde (handig voor keuzelijsten) · voorwaarde ? waarde, bv. reason.is.PASSIVE_POSSESSION ? weapon1.summary (met & voor meerdere voorwaarden en !sleutel voor "niet ingevuld") · vakjes en keuzerondjes worden aangekruist als de waarde ingevuld is.',
   'free.badge': 'Gratis en open source',
   'free.line': 'Geen licentiesleutel, geen abonnement, geen proefperiode, geen limiet op computers.',
 
@@ -264,6 +279,21 @@ export const nl2 = {
 type Dict2 = typeof nl2
 
 export const fr2: Dict2 = {
+  'tpl.bundled': 'Formulaire officiel inclus',
+  'tpl.customised': 'modifié',
+  'tpl.bundledInfo': 'Arsenal inclut le formulaire officiel de cette province ({title}, version {version}), avec les champs déjà liés. Les membres peuvent l\'utiliser tout de suite. Si quelque chose ne va pas, adaptez la liaison ci-dessous.',
+  'tpl.bundledCustomised': 'Vous avez modifié ce formulaire ou sa liaison. Les nouvelles versions d\'Arsenal ne touchent pas à vos modifications.',
+  'tpl.bundledAvailable': 'Pour cette province, Arsenal inclut un formulaire officiel avec une liaison prête à l\'emploi.',
+  'tpl.reset': 'Revenir au formulaire inclus',
+  'tpl.resetConfirm': 'Rétablir le formulaire inclus et la liaison par défaut ? Votre propre PDF et votre liaison pour cette province seront perdus.',
+  'tpl.weaponsPerForm': 'Armes par formulaire',
+  'tpl.weaponsPerFormHint': 'Vide : toutes les armes sur un formulaire. Avec plus d\'armes, les pages d\'armes sont répétées.',
+  'tpl.weaponPages': 'Pages d\'armes',
+  'tpl.weaponPagesHint': 'Pages répétées pour chaque arme supplémentaire, p. ex. 2 ou 1-2. Vide : tout le formulaire.',
+  'tpl.filter': 'Chercher un champ…',
+  'tpl.option': 'choix',
+  'tpl.syntaxTitle': 'Comment remplir une liaison ?',
+  'tpl.syntax': 'Une clé de données (p. ex. applicant.lastName) · =texte pour un texte fixe · a|b : la première remplie · weapon1.categoryCode[PISTOL=P;REVOLVER=R] traduit une valeur (utile pour les listes) · condition ? valeur, p. ex. reason.is.PASSIVE_POSSESSION ? weapon1.summary (& pour plusieurs conditions, !clé pour « non rempli ») · les cases et boutons radio sont cochés si la valeur est remplie.',
   'free.badge': 'Gratuit et open source',
   'free.line': 'Pas de clé de licence, pas d\'abonnement, pas de période d\'essai, pas de limite d\'ordinateurs.',
 
@@ -524,6 +554,21 @@ export const fr2: Dict2 = {
 }
 
 export const en2: Dict2 = {
+  'tpl.bundled': 'Official form included',
+  'tpl.customised': 'customised',
+  'tpl.bundledInfo': 'Arsenal includes the official form of this province ({title}, version {version}) with its fields already linked. Members can use it straight away. If something is off, adjust the mapping below.',
+  'tpl.bundledCustomised': 'You changed this form or its mapping. New versions of Arsenal leave your changes alone.',
+  'tpl.bundledAvailable': 'For this province Arsenal includes an official form with a ready-made mapping.',
+  'tpl.reset': 'Reset to the included form',
+  'tpl.resetConfirm': 'Restore the included form and the default mapping? Your own PDF and mapping for this province will be lost.',
+  'tpl.weaponsPerForm': 'Weapons per form',
+  'tpl.weaponsPerFormHint': 'Empty: all weapons on one form. With more weapons, the weapon pages are repeated.',
+  'tpl.weaponPages': 'Weapon pages',
+  'tpl.weaponPagesHint': 'Pages repeated for every extra weapon, e.g. 2 or 1-2. Empty: the whole form.',
+  'tpl.filter': 'Find a field…',
+  'tpl.option': 'option',
+  'tpl.syntaxTitle': 'How do I fill in a mapping?',
+  'tpl.syntax': 'A data key (e.g. applicant.lastName) · =text for fixed text · a|b: the first one that has a value · weapon1.categoryCode[PISTOL=P;REVOLVER=R] translates a value (handy for list boxes) · condition ? value, e.g. reason.is.PASSIVE_POSSESSION ? weapon1.summary (& for several conditions, !key for "has no value") · check boxes and radio buttons are ticked when the value is filled in.',
   'free.badge': 'Free and open source',
   'free.line': 'No licence key, no subscription, no trial period, no limit on computers.',
 

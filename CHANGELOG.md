@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The official Model 4 forms of Antwerpen, Limburg, Oost-Vlaanderen, Vlaams-Brabant and West-Vlaanderen (versions of
+  November 2026) are included, with every field already linked: no setup needed. Flat PDFs (Limburg, Vlaams-Brabant)
+  and the Word form (Oost-Vlaanderen) get their form fields added by Arsenal; the original documents are unchanged.
+- Forms that hold fewer weapons than the request repeat their weapon pages for every further weapon.
+- Official forms also list the other weapons kept at the address (from the inventory) and the chosen household members.
+- Mapping expressions: fixed text, the first filled of several keys (`a|b`), translations for list boxes
+  (`key[PISTOL=P;REVOLVER=R]`) and conditions (`a & !b ? key`). Radio buttons are mapped option by option.
+- New data keys: weapon type and action as tick boxes and codes, lengths in cm, one-line weapon summaries,
+  `inventoryN.*`, `cohabitantN.*`, `seller.summary`, `reason.code`.
+- Administration → Province forms shows which forms are included or customised, has **Reset to the included form**,
+  per-form settings for weapons per form and repeated pages, a field filter, and a free-text mapping editor with
+  suggestions (needed for the expressions above).
+- `tools/forms/`: the scripts that place the fields on the flat forms, and how to update a form when a province
+  publishes a new version. `BundledFormsTest` checks every included form and can render previews.
+
+### Changed
+
+- Administrator changes to an included form (mapping, PDF, removal) are kept when Arsenal is updated; untouched forms
+  are updated automatically.
+- The sample applicant on test PDFs is Antonius Kuypers, with two weapons, two other weapons at home and a partner.
+
 ## [1.1.1] - 2026-11-29
 
 ### Added

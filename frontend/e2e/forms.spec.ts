@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { apiGet, registerMember } from './helpers'
+import { apiGet, loginAsAdmin, registerMember } from './helpers'
 
 test('complete the profile, then fill in a Model 4 request', async ({ page }) => {
   await registerMember(page)
@@ -44,4 +44,21 @@ test('complete the profile, then fill in a Model 4 request', async ({ page }) =>
   const pdf = await page.request.get(`/api/model4/requests/${request.id}/pdf`)
   expect(pdf.headers()['content-type']).toContain('application/pdf')
   expect((await pdf.body()).subarray(0, 4).toString()).toBe('%PDF')
+})
+
+test('the Flemish provinces come with their official form, ready to adjust', async ({ page }) => {
+  await loginAsAdmin(page)
+  await page.goto('/admin/templates')
+  const row = page.locator('tr', { hasText: 'Oost-Vlaanderen' })
+  await expect(row).toContainText('Officieel formulier meegeleverd')
+  await row.click()
+  await page.locator('#tpl-filter').fill('Rijksregister')
+  await expect(page.getByLabel('Rijksregisternummer', { exact: true })).toHaveValue('applicant.nationalNumber')
+  // nothing changed yet, so nothing to reset
+  await expect(page.locator('#tpl-reset')).toHaveCount(0)
+
+  // the test button fills the form with the sample applicant
+  const res = await page.request.get('/api/admin/templates/OOST_VLAANDEREN/test?form=MODEL4')
+  expect(res.headers()['content-type']).toContain('application/pdf')
+  expect((await res.body()).length).toBeGreaterThan(50_000)
 })

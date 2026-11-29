@@ -206,13 +206,57 @@ public class FormService {
         List<byte[]> parts = new ArrayList<>();
         parts.add(builtIn
                 ? new BuiltInModel4Pdf().render(data, p, lang, tpl == null ? null : tpl.authorityAddress, signature)
-                : fillTemplate(tpl, data, signature));
+                : fillModel4Template(tpl, u, p, lang, signature, otherWeapons(u.id, p), cohabitants(u.id, p)));
         byte[] cohabitants = cohabitantPdf(u, p, lang, data);
         if (cohabitants != null) {
             parts.add(cohabitants);
         }
         return new PdfResult(TemplateFiller.merge(parts),
                 "model4-" + p.province().name().toLowerCase() + "-" + name + "-" + r.id + ".pdf", !builtIn);
+    }
+
+    /**
+     * Fills an official Model 4 form. When the request has more weapons than fit on one copy, the weapon pages are
+     * repeated for every further group of weapons (the copies are then flattened, as their fields share names).
+     */
+    public byte[] fillModel4Template(ProvinceTemplate tpl, User u, Model4Payload p, String lang, byte[] signature,
+                                     List<Weapon> otherWeapons, List<HouseholdMember> cohabitants) throws IOException {
+        Map<String, String> mapping = mapping(tpl);
+        Map<String, byte[]> images = new HashMap<>();
+        if (signature != null) {
+            images.put(Model4Data.SIGNATURE_IMAGE, signature);
+        }
+        int perForm = tpl.weaponsPerForm == null || tpl.weaponsPerForm < 1 ? Integer.MAX_VALUE : tpl.weaponsPerForm;
+        List<WeaponItem> all = p.weapons();
+        List<List<WeaponItem>> groups = new ArrayList<>();
+        for (int i = 0; i < Math.max(1, all.size()); i += perForm) {
+            groups.add(all.isEmpty() ? List.of() : all.subList(i, Math.min(all.size(), i + perForm)));
+        }
+        List<byte[]> copies = new ArrayList<>();
+        for (List<WeaponItem> group : groups) {
+            Map<String, String> data = Model4Data.build(u, p.withWeapons(group), lang);
+            data.put("weapons.count", String.valueOf(all.size()));
+            Model4Data.inventory(data, otherWeapons, lang);
+            Model4Data.cohabitants(data, cohabitants);
+            copies.add(TemplateFiller.fill(tpl.pdf, mapping, data, groups.size() > 1, images));
+        }
+        return copies.size() == 1 ? copies.getFirst() : TemplateFiller.repeatPages(copies, TemplateFiller.pages(tpl.weaponPages));
+    }
+
+    /** Owned weapons that are not part of this request (official forms list them as "other weapons at this address"). */
+    private List<Weapon> otherWeapons(Long ownerId, Model4Payload p) {
+        List<Long> requested = p.weapons().stream().map(WeaponItem::weaponId).filter(java.util.Objects::nonNull).toList();
+        return weapons.findByOwnerIdOrderByMakeAscModelAsc(ownerId).stream()
+                .filter(w -> w.status == WeaponStatus.OWNED && !requested.contains(w.id))
+                .toList();
+    }
+
+    private List<HouseholdMember> cohabitants(Long ownerId, Model4Payload p) {
+        if (p.cohabitantIds() == null) {
+            return List.of();
+        }
+        return p.cohabitantIds().stream().map(id -> household.findByIdAndOwnerId(id, ownerId).orElse(null))
+                .filter(java.util.Objects::nonNull).toList();
     }
 
     private byte[] cohabitantPdf(User u, Model4Payload p, String lang, Map<String, String> data) throws IOException {
@@ -269,9 +313,13 @@ public class FormService {
         return new PdfResult(bytes, "europese-vuurwapenpas-" + name + "-" + r.id + ".pdf", !builtIn);
     }
 
-    private byte[] fillTemplate(ProvinceTemplate tpl, Map<String, String> data, byte[] signature) throws IOException {
-        Map<String, String> mapping = json.readValue(tpl.mappingJson, new TypeReference<Map<String, String>>() {
+    private Map<String, String> mapping(ProvinceTemplate tpl) {
+        return json.readValue(tpl.mappingJson == null ? "{}" : tpl.mappingJson, new TypeReference<Map<String, String>>() {
         });
+    }
+
+    private byte[] fillTemplate(ProvinceTemplate tpl, Map<String, String> data, byte[] signature) throws IOException {
+        Map<String, String> mapping = mapping(tpl);
         Map<String, byte[]> images = new HashMap<>();
         if (signature != null) {
             images.put(Model4Data.SIGNATURE_IMAGE, signature);

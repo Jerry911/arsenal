@@ -12,8 +12,8 @@ class DataKeysTest {
 
     private static void allKeysPresent(List<Model4Data.KeyInfo> catalogue, Map<String, String> data) {
         for (Model4Data.KeyInfo k : catalogue) {
-            if (k.key().equals(Model4Data.SIGNATURE_IMAGE)) {
-                continue;
+            if (k.key().equals(Model4Data.SIGNATURE_IMAGE) || k.key().endsWith("N.*")) {
+                continue; // the signature is an image; "weaponN.*" stands for weapon2..6 and is documentation
             }
             assertThat(data).as("data key " + k.key()).containsKey(k.key());
         }
@@ -29,7 +29,35 @@ class DataKeysTest {
 
     @Test
     void model4() {
-        allKeysPresent(Model4Data.catalogue(), Model4Data.build(PdfTest.user(), sixWeapons(), "nl"));
+        Map<String, String> d = new java.util.HashMap<>(Model4Data.build(PdfTest.user(), sixWeapons(), "nl"));
+        Model4Data.inventory(d, SampleData.inventory(), "nl");
+        Model4Data.cohabitants(d, SampleData.cohabitants());
+        allKeysPresent(Model4Data.catalogue(), d);
+    }
+
+    @Test
+    void officialFormKeys() {
+        var p = SampleData.model4(Province.ANTWERPEN);
+        Map<String, String> d = new java.util.HashMap<>(Model4Data.build(SampleData.user(), p, "nl"));
+        Model4Data.inventory(d, SampleData.inventory(), "nl");
+        Model4Data.cohabitants(d, SampleData.cohabitants());
+        // weapon 1: Glock pistol, semi-automatic, 114 / 202 mm
+        assertThat(d).containsEntry("weapon1.is.PISTOL", "X").containsEntry("weapon1.is.REVOLVER", "")
+                .containsEntry("weapon1.is.SEMI_AUTOMATIC", "X").containsEntry("weapon1.isLong", "")
+                .containsEntry("weapon1.categoryCode", "PISTOL").containsEntry("weapon1.barrelLengthCm", "11,4")
+                .containsEntry("weapon1.totalLengthText", "202 mm").containsEntry("weapon1.summary", "Glock 17 Gen5, 9x19mm, nr. ABC123");
+        // weapon 2: bolt-action rifle
+        assertThat(d).containsEntry("weapon2.isLong", "X").containsEntry("weapon2.isRifled", "X").containsEntry("weapon2.isSmoothBore", "")
+                .containsEntry("weapon2.is.BOLT_ACTION", "X").containsEntry("weapon2.barrelLengthCm", "61");
+        // other weapons at home and the partner
+        assertThat(d).containsEntry("inventory.count", "2").containsEntry("inventory1.make", "Smith & Wesson")
+                .containsEntry("inventory1.legalBasis", "Vergunning (model 4)").containsEntry("inventory2.foldingStock", "Nee")
+                .containsEntry("inventory2.isSmoothBore", "X").containsEntry("cohabitants.count", "1")
+                .containsEntry("cohabitant1.summary", "Kuypers-Janssens, Maria (echtgenote)");
+        assertThat(d).containsEntry("reason.code", "SPORT_SHOOTING").containsEntry("seller.summary",
+                "Wapenhandel Voorbeeld, AH-12345, Marktplein 1, 9000 Gent");
+        assertThat(Model4Data.cm(null)).isEmpty();
+        assertThat(Model4Data.cm(1090)).isEqualTo("109");
     }
 
     @Test
