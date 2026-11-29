@@ -133,7 +133,7 @@ docker compose logs arsenal
 A PostgreSQL variant is in [`docker-compose.postgres.yml`](docker-compose.postgres.yml). The built-in H2
 database is fine for a single shooter and for most clubs.
 
-Build the image yourself instead of pulling it: `./packaging/docker-build.sh` (tags it with the version from `backend/pom.xml`).
+Build the image yourself instead of pulling it: `./docker-build.sh` makes `arsenal:<version>`, `arsenal:<major.minor>` and `arsenal:latest` from the version in `backend/pom.xml` (extra arguments such as `--no-cache` go to `docker build`; `IMAGE=registry.example.be/arsenal ./docker-build.sh` for another name). `docker compose up -d` then runs `arsenal:latest`.
 
 **Access from anywhere.** Arsenal listens on the port you publish. To reach it from outside your
 network, forward that port on your router, or better, put it behind a reverse proxy with HTTPS
@@ -418,18 +418,23 @@ To publish a release:
 2. Add a section `## [1.2.0] - <date>` to [`CHANGELOG.md`](CHANGELOG.md) with the release notes.
 3. Commit and push to `main` (or `master`).
 
-The [release workflow](.github/workflows/release.yml) sees a version without a tag and then:
+The [release workflow](.github/workflows/release.yml) works like the one in Plugged: on every push it checks (in a few
+seconds) whether a GitHub release `v<version>` exists. If not, it:
 
-- runs the tests and builds the jar;
+- runs all tests (backend, frontend, end-to-end) and builds the jar;
 - builds the executables on Windows, macOS and Linux runners (zip, dmg, deb, tar.gz);
-- pushes the Docker image to `ghcr.io/<owner>/arsenal` as `1.2.0` and `latest` (amd64 + arm64);
-- creates the tag `v1.2.0` and a GitHub release with that version's CHANGELOG section as its notes.
+- creates the tag `v1.2.0` on that commit and a GitHub release with that version's CHANGELOG section as its notes
+  (without a section, a link to the CHANGELOG), plus GitHub's list of changes since the previous release;
+- then pushes the Docker image to `ghcr.io/<owner>/arsenal` as `1.2.0` and `latest` (amd64 + arm64). This comes after
+  the release, so a registry problem never holds back the tag and the downloads.
 
-Pushes that do not change the version only run the normal CI. If the CHANGELOG section is missing, the release stops
-with a clear message, so every version has release notes. *Actions → Release → Run workflow* starts it by hand.
+Pushes that do not change the version only run the normal CI. A release that failed (a flaky download, a failing test) is
+made by the next push that fixes it, or with *Re-run failed jobs*. *Actions → Release → Run workflow* builds everything
+from a branch as downloadable artifacts without publishing anything, to try the executables first.
 
-Building the Docker image yourself (e.g. on a NAS)? `./packaging/docker-build.sh` tags it as `arsenal:<pom version>`
-and `arsenal:latest`, so there is no second version number to maintain.
+Building the Docker image yourself (e.g. on a NAS)? `./docker-build.sh` tags it as `arsenal:<pom version>`,
+`arsenal:<major.minor>` and `arsenal:latest` (only `sh`, `sed` and Docker needed), so there is no second version number
+to maintain. The release workflow pushes the same three tags to ghcr.io.
 
 Project layout:
 
