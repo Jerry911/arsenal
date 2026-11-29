@@ -12,7 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 TYPE="${1:-app-image}"
-VERSION="$(.github/scripts/version.sh)"
+VERSION="$(sh .github/scripts/version.sh)"   # through sh: works without the execute permission (lost via Windows, a zip, ...)
 OUT="packaging/out"
 
 echo "==> Building Arsenal $VERSION ($TYPE)"
