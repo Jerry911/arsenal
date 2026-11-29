@@ -1,9 +1,7 @@
-#!/usr/bin/env bash
+#!/usr/bin/env sh
 # Prints the project version. The ONLY place the version is kept is <version> in backend/pom.xml.
-set -euo pipefail
+set -eu
 cd "$(dirname "$0")/../.."
-python3 - <<'PY'
-import xml.etree.ElementTree as ET
-ns = {"m": "http://maven.apache.org/POM/4.0.0"}
-print(ET.parse("backend/pom.xml").getroot().find("m:version", ns).text.strip())
-PY
+VERSION=$(tr -d '\r' < backend/pom.xml | sed -n 's:^    <version>\([^<]*\)</version>:\1:p' | head -1)
+[ -n "$VERSION" ] || { echo "No <version> found in backend/pom.xml" >&2; exit 1; }
+echo "$VERSION"

@@ -1,9 +1,12 @@
 # Arsenal with the built-in database (H2). All data lives in the "arsenal-data" volume.
+#   ./docker-build.sh                builds arsenal:<version of the pom>, arsenal:<major.minor> and arsenal:latest
 #   docker compose up -d
 #   docker compose logs arsenal      <- shows the setup key on first run
+# (docker compose up --build also builds it, tagged arsenal:latest only.
+#  To run the published image instead, set image: ghcr.io/<owner>/arsenal:latest and remove the build line.)
 services:
   arsenal:
-    image: ghcr.io/pleysje/arsenal:latest
+    image: arsenal:latest
     build: .
     container_name: arsenal
     restart: unless-stopped

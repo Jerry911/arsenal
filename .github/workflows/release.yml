@@ -1,13 +1,20 @@
+# Releases, the same way as in Plugged: raise <version> in backend/pom.xml (the only place the version is written) and push.
+#
+#   - Every push to main (or master) looks at that version (a few seconds). When there is no GitHub release v<version> yet, the
+#     tests run, the executables and the jar are built and published as release v<version> (the tag is made on that commit), and
+#     then the Docker image is pushed. When the release exists already, nothing else runs.
+#     So a release that failed is made by the next push that fixes it (or: Actions > Release > Re-run failed jobs).
+#   - By hand (Actions > Release > Run workflow): everything is built from the chosen branch and kept as artifacts of the run;
+#     nothing is published (to try the executables first).
+#
+# The notes of the release are the section of this version in CHANGELOG.md ("## [1.2.0] - ..." up to the next "## ["); without
+# one, a pointer to the file. GitHub adds the list of changes since the previous release under it.
 name: Release
 
-# Releasing = raising <version> in backend/pom.xml (and adding its section to CHANGELOG.md), then pushing to main.
-# When the version has no tag yet, this workflow builds the Windows/macOS/Linux executables, the jar and the
-# Docker image (tagged with the same version), creates the tag vX.Y.Z and publishes a GitHub release whose notes
-# are that version's section of CHANGELOG.md. Pushes that do not change the version do nothing here.
 on:
+  workflow_dispatch:
   push:
     branches: [main, master]
-  workflow_dispatch:
 
 concurrency:
   group: release
@@ -17,46 +24,59 @@ permissions:
   contents: write
   packages: write
 
+env:
+  # Maven retries a download that is refused for a while (429 / 503) longer than its default: raising the version changes the
+  # pom, so every job starts without an exact cache hit and they all ask Maven Central at the same time.
+  MAVEN_ARGS: >-
+    -Daether.connector.http.retryHandler.count=6
+    -Daether.connector.http.retryHandler.interval=10000
+    -Daether.transport.http.retryHandler.count=6
+    -Daether.transport.http.retryHandler.interval=10000
+
 jobs:
-  check:
+  version:
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.version.outputs.version }}
-      release: ${{ steps.version.outputs.release }}
+      version: ${{ steps.read.outputs.version }}
+      release: ${{ steps.read.outputs.release }}
     steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0   # needed to see the existing tags
-      - id: version
-        name: Is this a new version?
+      - uses: actions/checkout@v7
+      - id: read
+        name: The version of backend/pom.xml, and whether it is released already
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION="$(.github/scripts/version.sh)"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
-            echo "v$VERSION is already released: nothing to do."
-            echo "release=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "New version $VERSION: checking release notes."
-            .github/scripts/release-notes.sh "$VERSION" > /dev/null
+          version=$(tr -d '\r' < backend/pom.xml | sed -n 's:^    <version>\([^<]*\)</version>:\1:p' | head -1)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "push" ] && ! gh release view "v$version" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "Version $version is new: it is tested, built and released as v$version"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "Version $version: built without a release (by hand, or v$version exists already)"
           fi
 
   test:
-    needs: check
-    if: needs.check.outputs.release == 'true'
+    needs: version
+    if: github.event_name == 'workflow_dispatch' || needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 25
-          cache: maven
+          java-version: '25'
+      # The Maven repository of the last build, also when the pom changed (see MAVEN_ARGS above)
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: maven-${{ runner.os }}-
       - name: Build and test (backend unit + integration, frontend unit)
         run: mvn -B -f backend/pom.xml verify
       - name: Install Playwright browser
@@ -65,7 +85,7 @@ jobs:
       - name: End-to-end tests (Playwright against the built jar)
         working-directory: frontend
         run: npm run e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
@@ -73,62 +93,112 @@ jobs:
             frontend/playwright-report
             frontend/test-results
           retention-days: 7
-      - run: cp backend/target/arsenal.jar "arsenal-${{ needs.check.outputs.version }}.jar"
-      - uses: actions/upload-artifact@v4
+      - run: cp backend/target/arsenal.jar "arsenal-${{ needs.version.outputs.version }}.jar"
+      - uses: actions/upload-artifact@v7
         with:
-          name: jar
+          name: arsenal-${{ needs.version.outputs.version }}-jar
           path: arsenal-*.jar
+          if-no-files-found: error
 
-  native:
-    needs: [check, test]
-    if: needs.check.outputs.release == 'true'
+  package:
+    needs: version
+    if: github.event_name == 'workflow_dispatch' || needs.version.outputs.release == 'true'
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
-            script: ./packaging/build-native.sh
-          - os: ubuntu-latest
-            script: ./packaging/build-native.sh deb
+            installer: deb
           - os: macos-latest
-            script: ./packaging/build-native.sh
-          - os: macos-latest
-            script: ./packaging/build-native.sh dmg
+            installer: dmg
           - os: windows-latest
-            script: .\packaging\build-native.ps1
+            installer: ''   # the portable zip; an .msi would need the WiX Toolset
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 25
-          cache: maven
-      - name: Build
-        run: ${{ matrix.script }}
-        shell: ${{ runner.os == 'Windows' && 'pwsh' || 'bash' }}
-      - uses: actions/upload-artifact@v4
+          java-version: '25'
+      - uses: actions/cache@v6
         with:
-          name: native-${{ strategy.job-index }}
-          path: |
-            packaging/out/*.zip
-            packaging/out/*.tar.gz
-            packaging/out/*.deb
-            packaging/out/*.dmg
-            packaging/out/*.msi
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: maven-${{ runner.os }}-
+      # Build once (a network failure is tried again after a pause, up to three times; what was downloaded stays), then pack the
+      # portable archive and, where possible, the installer. Each packing empties packaging/out, so the results are collected.
+      - name: Build and pack
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            mvn -B -q -f backend/pom.xml -DskipTests package && break
+            [ "$attempt" = 3 ] && exit 1
+            echo "::warning::Build attempt $attempt failed, trying again in 2 minutes"; sleep 120
+          done
+          mkdir -p dist
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            pwsh -File packaging/build-native.ps1
+            cp packaging/out/*.zip dist/
+          else
+            SKIP_BUILD=true bash packaging/build-native.sh
+            cp packaging/out/*.tar.gz packaging/out/*.zip dist/ 2>/dev/null || true
+            if [ -n "${{ matrix.installer }}" ]; then
+              SKIP_BUILD=true bash packaging/build-native.sh "${{ matrix.installer }}"
+              cp packaging/out/*.${{ matrix.installer }} dist/
+            fi
+          fi
+          ls -la dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: arsenal-${{ needs.version.outputs.version }}-${{ runner.os }}
+          path: dist/*
           if-no-files-found: error
 
-  docker:
-    needs: [check, test]
-    if: needs.check.outputs.release == 'true'
+  release:
+    needs: [version, test, package]
+    if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          pattern: arsenal-*
+          merge-multiple: true
+      - name: Release notes from CHANGELOG.md
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          tr -d '\r' < CHANGELOG.md | awk -v heading="## [$VERSION]" '
+            index($0, heading) == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found && /^\[[^]]+\]: / { exit }
+            found { print }' > release-notes.md
+          grep -q '[^[:space:]]' release-notes.md || echo "See [CHANGELOG.md](CHANGELOG.md)." > release-notes.md
+          cat release-notes.md
+      - uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ needs.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: Arsenal ${{ needs.version.outputs.version }}
+          body_path: release-notes.md
+          generate_release_notes: true
+          files: dist/*
+
+  # After the release, so a problem with the container registry never holds back the tag and the downloads.
+  # Tags: <version>, <major.minor> and latest (like ./docker-build.sh). amd64 for servers/NAS, arm64 for Raspberry Pi 4/5 and Apple Silicon.
+  docker:
+    needs: [version, release]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
@@ -136,41 +206,24 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Image name (lower case)
+      - name: Image name (lower case) and major.minor
         id: image
-        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
-      # amd64 for servers/NAS, arm64 for Raspberry Pi 4/5 and Apple Silicon.
-      # Tags: 1.2.3, 1.2 and latest - all from the pom version.
+        run: |
+          echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "minor=$(echo '${{ needs.version.outputs.version }}' | cut -d. -f1-2)" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v6
         with:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
+          build-args: VERSION=${{ needs.version.outputs.version }}
+          # the same tags as ./docker-build.sh: 1.2.0, 1.2 and latest
           tags: |
-            ${{ steps.image.outputs.name }}:${{ needs.check.outputs.version }}
+            ${{ steps.image.outputs.name }}:${{ needs.version.outputs.version }}
+            ${{ steps.image.outputs.name }}:${{ steps.image.outputs.minor }}
             ${{ steps.image.outputs.name }}:latest
           labels: |
-            org.opencontainers.image.version=${{ needs.check.outputs.version }}
+            org.opencontainers.image.version=${{ needs.version.outputs.version }}
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-  release:
-    needs: [check, test, native, docker]
-    if: needs.check.outputs.release == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - name: Release notes from CHANGELOG.md
-        run: .github/scripts/release-notes.sh "${{ needs.check.outputs.version }}" > release-notes.md
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ needs.check.outputs.version }}
-          target_commitish: ${{ github.sha }}
-          name: Arsenal ${{ needs.check.outputs.version }}
-          body_path: release-notes.md
-          files: dist/*

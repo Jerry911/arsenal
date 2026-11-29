@@ -26,6 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `./docker-build.sh` (moved to the project root, as in Plugged) builds the image with the version of `backend/pom.xml`
+  as `arsenal:<version>`, `arsenal:<major.minor>` and `arsenal:latest`, passes extra arguments to `docker build`, and
+  needs only `sh` and `sed`. The image records its version (`org.opencontainers.image.version`); the release workflow
+  pushes the same three tags. `docker-compose.yml` runs `arsenal:latest`, the image the script builds.
+- Releases work like in Plugged: a push releases when there is no GitHub *release* (not tag) for the pom version yet, so a
+  failed release is made by the next push. The release waits only for the tests and the executables (three jobs, one
+  per system); the Docker image is pushed afterwards. Maven caches carry over between versions and downloads are retried,
+  against Maven Central's 429 responses when all jobs start at once. Missing release notes fall back to a link.
 - Administrator changes to an included form (mapping, PDF, removal) are kept when Arsenal is updated; untouched forms
   are updated automatically.
 - The sample applicant on test PDFs is Antonius Kuypers, with two weapons, two other weapons at home and a partner.

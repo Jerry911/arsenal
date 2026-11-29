@@ -17,7 +17,10 @@ COPY --from=frontend /build/frontend/dist /build/frontend/dist
 RUN mvn -B -q -DskipFrontend=true -DskipTests package
 
 FROM eclipse-temurin:25-jre-alpine
+# set by docker-build.sh and the release workflow from backend/pom.xml
+ARG VERSION=unknown
 LABEL org.opencontainers.image.title="Arsenal" \
+      org.opencontainers.image.version="$VERSION" \
       org.opencontainers.image.description="Weapon and licence manager for Belgian sport shooters and shooting ranges" \
       org.opencontainers.image.licenses="GPL-3.0-or-later" \
       org.opencontainers.image.source="https://github.com/pleysje/arsenal"
