@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Arsenal - multi-stage build: React frontend -> Spring Boot jar -> small JRE image.
 
-FROM node:24-alpine AS frontend
+FROM node:26-alpine AS frontend
 WORKDIR /build/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
