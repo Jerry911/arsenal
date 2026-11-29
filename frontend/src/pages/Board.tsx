@@ -25,10 +25,10 @@ export default function Board() {
 
   return (
     <Page title={t('board.title')} intro={t('board.intro')}
-      actions={<button className="btn primary" onClick={() => setEditing({ category: 'PART_FREE', title: '' })}>+ {t('board.add')}</button>}>
+      actions={<button id="board-add" className="btn primary" onClick={() => setEditing({ category: 'PART_FREE', title: '' })}>+ {t('board.add')}</button>}>
       <div className="tabs">
         {(['all', 'mine', 'wishes'] as Tab[]).map((k) => (
-          <button key={k} className={tab === k ? 'active' : ''} onClick={() => {
+          <button key={k} id={'board-tab-' + k} className={tab === k ? 'active' : ''} onClick={() => {
             setTab(k)
             if (k === 'wishes' && newMatches > 0) api('/api/board/wishes/seen', { method: 'POST' })
           }}>
@@ -52,7 +52,7 @@ function Grid({ list, onOpen }: { list: Listing[] | null; onOpen: (l: Listing) =
   return (
     <div className="listing-grid">
       {list.map((l) => (
-        <div key={l.id} className="listing" onClick={() => onOpen(l)}>
+        <div key={l.id} id={'listing-' + l.id} className="listing" onClick={() => onOpen(l)}>
           <div className="img" style={l.photoId ? { backgroundImage: `url(/api/attachments/${l.photoId})` } : undefined}>{!l.photoId && '◎'}</div>
           <div className="body">
             <div className="row" style={{ gap: 6 }}>
@@ -106,8 +106,8 @@ function ListingView({ listing, onClose }: { listing: Listing; onClose: () => vo
         {!listing.mine && (
           <>
             <ErrorText error={error} />
-            <Field label={t('board.contact')}><textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder={t('msg.write')} /></Field>
-            <div className="form-actions"><button className="btn primary" disabled={!body.trim()} onClick={send}>{t('msg.send')}</button></div>
+            <Field id="listing-message" label={t('board.contact')}><textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder={t('msg.write')} /></Field>
+            <div className="form-actions"><button id="listing-send" className="btn primary" disabled={!body.trim()} onClick={send}>{t('msg.send')}</button></div>
           </>
         )}
       </div>
@@ -157,9 +157,9 @@ function ListingForm({ listing, onClose }: { listing: Listing; onClose: () => vo
   }
   return (
     <Modal wide title={l.id ? t('board.edit') : t('board.add')} onClose={onClose} footer={
-      <>{l.id && <button className="btn danger" onClick={remove}>{t('common.delete')}</button>}<span className="spacer" />
-        <button className="btn" onClick={onClose}>{t('common.close')}</button>
-        <button className="btn primary" onClick={save} disabled={!l.title.trim()}>{t('common.save')}</button></>
+      <>{l.id && <button id="listing-delete" className="btn danger" onClick={remove}>{t('common.delete')}</button>}<span className="spacer" />
+        <button id="listing-close" className="btn" onClick={onClose}>{t('common.close')}</button>
+        <button id="listing-save" className="btn primary" onClick={save} disabled={!l.title.trim()}>{t('common.save')}</button></>
     }>
       <ErrorText error={error} />
       <div className="form-grid">
@@ -169,14 +169,14 @@ function ListingForm({ listing, onClose }: { listing: Listing; onClose: () => vo
             {(weapons.data ?? []).filter((w) => w.status === 'OWNED').map((w) => <option key={w.id} value={w.id}>{w.make} {w.model}</option>)}
           </select>
         </Field>
-        <Field label={t('board.category')}>
+        <Field id="listing-category" label={t('board.category')}>
           <select value={l.category} onChange={(ev) => setL({ ...l, category: ev.target.value as Listing['category'] })}>
             {LISTING_CATEGORIES.map((c) => <option key={c} value={c}>{e('lc', c)}</option>)}
           </select>
         </Field>
-        <Field label={t('board.titleField')} wide><input {...str('title')} /></Field>
+        <Field id="listing-title" label={t('board.titleField')} wide><input {...str('title')} /></Field>
         <Field label={t('weapon.calibre')}><input {...str('calibre')} /></Field>
-        <Field label={t('board.price')}><input type="number" min={0} step="0.01" value={l.price ?? ''} onChange={(ev) => setL({ ...l, price: numOrNull(ev.target.value) })} /></Field>
+        <Field id="listing-price" label={t('board.price')}><input type="number" min={0} step="0.01" value={l.price ?? ''} onChange={(ev) => setL({ ...l, price: numOrNull(ev.target.value) })} /></Field>
         <Field label={t('board.location')}><input {...str('location')} /></Field>
         {l.id && (
           <Field label={t('board.status')}>
@@ -227,7 +227,7 @@ function Wishes({ list, reload, onOpen }: { list: Wish[] | null; reload: () => v
       <Card title={t('wish.add')}>
         <ErrorText error={error} />
         <div className="form-grid">
-          <Field label={t('wish.keywords')}><input value={w.keywords} onChange={(ev) => setW({ ...w, keywords: ev.target.value })} placeholder="glock 17 lader" /></Field>
+          <Field id="wish-keywords" label={t('wish.keywords')}><input value={w.keywords} onChange={(ev) => setW({ ...w, keywords: ev.target.value })} placeholder="glock 17 lader" /></Field>
           <Field label={t('board.category')}>
             <select value={w.category ?? ''} onChange={(ev) => setW({ ...w, category: (ev.target.value || null) as Wish['category'] })}>
               <option value="">—</option>
@@ -240,7 +240,7 @@ function Wishes({ list, reload, onOpen }: { list: Wish[] | null; reload: () => v
         <div className="row" style={{ marginTop: 10 }}>
           <Check checked={w.notifyEmail} onChange={(v) => setW({ ...w, notifyEmail: v })}>{t('wish.notify')}</Check>
           <span className="spacer" />
-          <button className="btn primary" disabled={!w.keywords.trim()} onClick={add}>{t('common.add')}</button>
+          <button id="wish-add" className="btn primary" disabled={!w.keywords.trim()} onClick={add}>{t('common.add')}</button>
         </div>
       </Card>
       {list && list.length === 0 && <Empty>{t('wish.empty')}</Empty>}

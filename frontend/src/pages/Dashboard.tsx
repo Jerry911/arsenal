@@ -30,7 +30,7 @@ export default function Dashboard() {
   const { data } = useLoad(() => api<Dash>('/api/dashboard'))
 
   return (
-    <Page title={t('dash.hello', { name: user?.firstName ?? '' })} actions={<Link className="btn brass" to="/model4">{t('dash.newModel4')}</Link>}>
+    <Page title={t('dash.hello', { name: user?.firstName ?? '' })} actions={<Link id="dashboard-new-model4" className="btn brass" to="/model4">{t('dash.newModel4')}</Link>}>
       {data && data.missingForModel4.length > 0 && (
         <Alert tone="info">
           <div className="row">
@@ -41,9 +41,9 @@ export default function Dashboard() {
         </Alert>
       )}
       <div className="grid-3">
-        <Card className="stat accent"><div className="value">{data?.weaponsOwned ?? '–'}</div><div className="label">{t('dash.owned')}</div></Card>
+        <Card className="stat accent"><div id="stat-owned" className="value">{data?.weaponsOwned ?? '–'}</div><div className="label">{t('dash.owned')}</div></Card>
         <Card className="stat"><div className="value">{data?.weaponsApplied ?? '–'}</div><div className="label">{t('dash.applied')}</div></Card>
-        <Card className="stat"><div className="value">{data?.licences ?? '–'}</div><div className="label">{t('dash.licences')}</div></Card>
+        <Card className="stat"><div id="stat-licences" className="value">{data?.licences ?? '–'}</div><div className="label">{t('dash.licences')}</div></Card>
       </div>
       <Card title={t('dash.attention')} actions={<Link to="/licences" className="btn sm ghost">{t('nav.licences')} →</Link>}>
         {data && data.attention.length === 0 && <p className="muted">{t('dash.allGood')}</p>}

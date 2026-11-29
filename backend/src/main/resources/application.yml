@@ -8,6 +8,9 @@ arsenal:
   mail-from: ${ARSENAL_MAIL_FROM:arsenal@localhost}
   # Days before expiry on which a reminder e-mail is sent
   reminder-days: ${ARSENAL_REMINDER_DAYS:90,30,7}
+  # Optional fixed first-run setup key (at least 12 characters), for automated deployments and tests.
+  # Leave empty to get a random key printed on the console (recommended).
+  setup-key: ${ARSENAL_SETUP_KEY:}
   # Set to true when running behind HTTPS (reverse proxy) so cookies get the Secure flag
   secure-cookies: ${ARSENAL_SECURE_COOKIES:false}
 

@@ -62,6 +62,17 @@ public class SetupService {
     }
 
     private synchronized void newKey() {
+        String fixed = props.setupKey();
+        if (fixed != null && !fixed.isBlank()) {
+            if (fixed.replaceAll("[\\s-]", "").length() < 12) {
+                throw new IllegalStateException("ARSENAL_SETUP_KEY must have at least 12 characters");
+            }
+            setupKey = fixed.trim().toUpperCase(Locale.ROOT);
+            failures = 0;
+            System.out.println("Arsenal first-run setup: using the setup key from ARSENAL_SETUP_KEY. Open "
+                    + props.publicUrl().replaceAll("/+$", "") + "/setup");
+            return;
+        }
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < 16; i++) {
             if (i > 0 && i % 4 == 0) {

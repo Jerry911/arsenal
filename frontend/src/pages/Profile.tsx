@@ -61,32 +61,32 @@ export default function ProfilePage() {
   const rangeName = info?.rangeName ?? 'de schietstand'
 
   return (
-    <Page title={t('profile.title')} actions={<button className="btn primary" onClick={save}>{t('common.save')}</button>}>
+    <Page title={t('profile.title')} actions={<button id="profile-save" className="btn primary" onClick={save}>{t('common.save')}</button>}>
       <ErrorText error={error} />
-      {saved && <Alert tone="ok">{t('common.saved')}</Alert>}
+      {saved && <Alert id="profile-saved" tone="ok">{t('common.saved')}</Alert>}
       <Card title={t('profile.identity')}>
         <div className="form-grid">
           <Field label={t('auth.firstName')}><input {...str('firstName')} /></Field>
           <Field label={t('auth.lastName')}><input {...str('lastName')} /></Field>
-          <Field label={t('profile.birthDate')}><input type="date" {...str('birthDate')} /></Field>
-          <Field label={t('profile.birthPlace')}><input {...str('birthPlace')} /></Field>
-          <Field label={t('profile.nationalNumber')} hint={t('profile.nationalNumberHint')}>
+          <Field id="profile-birthdate" label={t('profile.birthDate')}><input type="date" {...str('birthDate')} /></Field>
+          <Field id="profile-birthplace" label={t('profile.birthPlace')}><input {...str('birthPlace')} /></Field>
+          <Field id="profile-national-number" label={t('profile.nationalNumber')} hint={t('profile.nationalNumberHint')}>
             <input {...str('nationalNumber')} placeholder="00.00.00-000.00" className="mono" />
           </Field>
-          <Field label={t('profile.nationality')}><input {...str('nationality')} /></Field>
+          <Field id="profile-nationality" label={t('profile.nationality')}><input {...str('nationality')} /></Field>
           <Field label={t('profile.profession')}><input {...str('profession')} /></Field>
         </div>
       </Card>
       <div className="grid-2">
         <Card title={t('profile.address')}>
           <div className="form-grid" style={{ gridTemplateColumns: '2fr 1fr 1fr' }}>
-            <Field label={t('profile.street')}><input {...str('street')} autoComplete="address-line1" /></Field>
-            <Field label={t('profile.houseNumber')}><input {...str('houseNumber')} /></Field>
+            <Field id="profile-street" label={t('profile.street')}><input {...str('street')} autoComplete="address-line1" /></Field>
+            <Field id="profile-house-number" label={t('profile.houseNumber')}><input {...str('houseNumber')} /></Field>
             <Field label={t('profile.box')}><input {...str('box')} /></Field>
           </div>
           <div className="form-grid" style={{ marginTop: 14, gridTemplateColumns: '1fr 2fr' }}>
-            <Field label={t('profile.postalCode')}><input {...str('postalCode')} autoComplete="postal-code" /></Field>
-            <Field label={t('profile.city')}><input {...str('city')} autoComplete="address-level2" /></Field>
+            <Field id="profile-postal-code" label={t('profile.postalCode')}><input {...str('postalCode')} autoComplete="postal-code" /></Field>
+            <Field id="profile-city" label={t('profile.city')}><input {...str('city')} autoComplete="address-level2" /></Field>
             <Field label={t('profile.country')}><input {...str('country')} /></Field>
             <Field label={t('profile.province')}>
               <select value={p.province ?? ''} onChange={(ev) => setP({ ...p, province: (ev.target.value || null) as Profile['province'] })}>
@@ -101,7 +101,7 @@ export default function ProfilePage() {
             <Field label={t('auth.email')}><input type="email" {...str('email')} /></Field>
             <div className="grid-2" style={{ gap: 14 }}>
               <Field label={t('profile.phone')}><input type="tel" {...str('phone')} /></Field>
-              <Field label={t('profile.mobile')}><input type="tel" {...str('mobile')} /></Field>
+              <Field id="profile-mobile" label={t('profile.mobile')}><input type="tel" {...str('mobile')} /></Field>
             </div>
           </div>
         </Card>
@@ -157,16 +157,16 @@ export default function ProfilePage() {
         <Card title={t('profile.gdpr')}>
           <p className="muted">{t('profile.gdprText')}</p>
           <div className="row">
-            <button className="btn" onClick={() => downloadFile('/api/me/export.zip', 'arsenal-export.zip')}>{t('profile.exportZip')}</button>
-            <button className="btn" onClick={() => downloadFile('/api/me/export', 'arsenal-export.json')}>{t('profile.export')}</button>
-            <button className="btn danger" onClick={() => setDeleting(true)}>{t('profile.deleteAccount')}</button>
+            <button id="profile-export-zip" className="btn" onClick={() => downloadFile('/api/me/export.zip', 'arsenal-export.zip')}>{t('profile.exportZip')}</button>
+            <button id="profile-export-json" className="btn" onClick={() => downloadFile('/api/me/export', 'arsenal-export.json')}>{t('profile.export')}</button>
+            <button id="profile-delete" className="btn danger" onClick={() => setDeleting(true)}>{t('profile.deleteAccount')}</button>
           </div>
         </Card>
       </div>
       <Card title={t('profile.import')}>
         <p className="muted">{t('profile.importText')}</p>
-        {importMsg && <Alert tone="ok">{importMsg}</Alert>}
-        <input type="file" accept=".zip,application/zip" onChange={async (ev) => {
+        {importMsg && <Alert id="profile-imported" tone="ok">{importMsg}</Alert>}
+        <input id="profile-import-file" type="file" accept=".zip,application/zip" onChange={async (ev) => {
           const f = ev.target.files?.[0]
           if (!f) return
           const fd = new FormData()
@@ -204,13 +204,13 @@ function DeleteAccount({ onClose, onDeleted }: { onClose: () => void; onDeleted:
     <Modal title={t('profile.deleteAccount')} onClose={onClose} footer={
       <>
         <button className="btn" onClick={onClose}>{t('common.cancel')}</button>
-        <button className="btn danger" disabled={!password} onClick={del}>{t('profile.deleteAccount')}</button>
+        <button id="delete-confirm" className="btn danger" disabled={!password} onClick={del}>{t('profile.deleteAccount')}</button>
       </>
     }>
       <div className="stack">
         <Alert tone="warn">{t('profile.deleteConfirm')}</Alert>
         <ErrorText error={error} />
-        <Field label={t('auth.password')}>
+        <Field id="delete-password" label={t('auth.password')}>
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus autoComplete="current-password" />
         </Field>
       </div>

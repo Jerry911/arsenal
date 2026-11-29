@@ -10,7 +10,8 @@ public record ArsenalProperties(
         String publicUrl,
         String mailFrom,
         List<Integer> reminderDays,
-        boolean secureCookies) {
+        boolean secureCookies,
+        String setupKey) {
 
     public ArsenalProperties {
         if (reminderDays == null || reminderDays.isEmpty()) {

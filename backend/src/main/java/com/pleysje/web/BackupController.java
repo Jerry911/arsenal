@@ -44,6 +44,9 @@ public class BackupController {
             throw new ApiException(HttpStatus.CONFLICT, "backup_external_db",
                     "The database is external (PostgreSQL): back it up with pg_dump, and keep a copy of the encryption key.");
         }
+        if (url.startsWith("jdbc:h2:mem:")) {
+            throw new ApiException(HttpStatus.CONFLICT, "backup_memory_db", "An in-memory database cannot be backed up.");
+        }
         Path tmp = Files.createTempFile("arsenal-db-", ".zip");
         Files.delete(tmp);
         try {

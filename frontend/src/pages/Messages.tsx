@@ -19,7 +19,10 @@ export default function Messages() {
     api<Message[]>(`/api/messages/${active}`).then((m) => { setThread(m); convs.reload() })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active])
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [thread])
+  // block body: in current browsers scrollIntoView returns a Promise, which React would take for a cleanup function
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' })
+  }, [thread])
 
   const send = async () => {
     setError(null)
@@ -41,7 +44,7 @@ export default function Messages() {
         <div className="grid-2" style={{ gridTemplateColumns: 'minmax(220px, 1fr) 2fr', alignItems: 'start' }}>
           <Card>
             {convs.data.map((c) => (
-              <div key={c.userId} className={'conv' + (c.userId === active ? ' active' : '')} onClick={() => setParams({ with: String(c.userId) })}>
+              <div key={c.userId} id={'conversation-' + c.userId} className={'conv' + (c.userId === active ? ' active' : '')} onClick={() => setParams({ with: String(c.userId) })}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="row"><strong>{c.name}</strong>{c.unread > 0 && <span className="nav-badge">{c.unread}</span>}</div>
                   {c.listingTitle && <div className="cell-sub">{t('msg.about', { title: c.listingTitle })}</div>}
@@ -51,7 +54,7 @@ export default function Messages() {
             ))}
           </Card>
           <Card title={convs.data.find((c) => c.userId === active)?.name}>
-            <div className="thread">
+            <div id="message-thread" className="thread">
               {thread.map((m) => (
                 <div key={m.id} className={'bubble' + (m.mine ? ' mine' : '')}>
                   {m.listingTitle && <div className="meta">{t('msg.about', { title: m.listingTitle })}</div>}
@@ -63,9 +66,9 @@ export default function Messages() {
             </div>
             <ErrorText error={error} />
             <div className="row" style={{ marginTop: 12, alignItems: 'flex-end' }}>
-              <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder={t('msg.write')} style={{ flex: 1, minHeight: 60 }}
+              <textarea id="message-body" value={body} onChange={(e) => setBody(e.target.value)} placeholder={t('msg.write')} style={{ flex: 1, minHeight: 60 }}
                 onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && body.trim()) send() }} />
-              <button className="btn primary" disabled={!body.trim() || active == null} onClick={send}>{t('msg.send')}</button>
+              <button id="message-send" className="btn primary" disabled={!body.trim() || active == null} onClick={send}>{t('msg.send')}</button>
             </div>
           </Card>
         </div>

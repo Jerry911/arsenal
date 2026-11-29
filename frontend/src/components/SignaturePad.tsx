@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n'
 
 /** Draw a signature with mouse, finger or pen; returns a PNG data URL with a transparent background. */
-export function SignaturePad({ existingUrl, onSave }: { existingUrl?: string | null; onSave: (dataUrl: string | null) => Promise<void> | void }) {
+export function SignaturePad({ existingUrl, onSave, id = 'signature' }: { existingUrl?: string | null; onSave: (dataUrl: string | null) => Promise<void> | void; id?: string }) {
   const { t } = useI18n()
   const canvas = useRef<HTMLCanvasElement>(null)
   const drawing = useRef(false)
@@ -71,11 +71,11 @@ export function SignaturePad({ existingUrl, onSave }: { existingUrl?: string | n
   return (
     <div className="signature">
       <p className="muted small">{t('hh.signHere')}</p>
-      <canvas ref={canvas} className="signature-pad" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} />
+      <canvas id={id + '-pad'} ref={canvas} className="signature-pad" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} />
       <div className="row" style={{ marginTop: 8 }}>
-        <button className="btn sm ghost" onClick={clear}>{t('hh.clear')}</button>
+        <button id={id + '-clear'} className="btn sm ghost" onClick={clear}>{t('hh.clear')}</button>
         <span className="spacer" />
-        <button className="btn sm primary" onClick={save} disabled={!dirty || busy}>{t('hh.saveSignature')}</button>
+        <button id={id + '-save'} className="btn sm primary" onClick={save} disabled={!dirty || busy}>{t('hh.saveSignature')}</button>
       </div>
     </div>
   )

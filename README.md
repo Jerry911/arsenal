@@ -42,6 +42,7 @@ lines. See [Development](#development).
 - [Privacy and GDPR](#privacy-and-gdpr)
 - [Backups and moving to another computer](#backups-and-moving-to-another-computer)
 - [Development](#development)
+  - [Tests](#tests)
 - [Tech stack](#tech-stack)
 - [Disclaimer](#disclaimer)
 - [License](#license)
@@ -217,6 +218,7 @@ All settings are environment variables (or `--arsenal.xyz=` / `--server.port=` a
 | `ARSENAL_SMTP_STARTTLS` | `true` | |
 | `ARSENAL_MAIL_FROM` | `arsenal@localhost` | Sender, e.g. `Arsenal <noreply@myclub.be>` |
 | `ARSENAL_REMINDER_DAYS` | `90,30,7` | When expiry reminders are sent |
+| `ARSENAL_SETUP_KEY` | *(random)* | Fixed first-run setup key (at least 12 characters) for automated deployments; normally leave empty and use the key printed in the log |
 
 Instance settings (range mode, open registration, range name and contact details, retention period)
 are changed in the web interface under **Administration → Settings**.
@@ -364,8 +366,31 @@ mvn -f backend/pom.xml -DskipFrontend=true spring-boot:run
 cd frontend && npm install && npm run dev
 ```
 
-Tests: `mvn -f backend/pom.xml -DskipFrontend=true test`. They cover PDF generation, form filling, national
-register number validation, CSRF, and end-to-end isolation between users.
+### Tests
+
+There are four suites. Every push and pull request runs all of them in CI, and a release is only published when
+they all pass.
+
+| Suite | Where | What it covers | Run |
+|---|---|---|---|
+| Backend unit | `backend/src/test/java` | PDF layouts and template filling, national register number check, CSV/Excel import, shooting log rules, reminders, encryption, upload checks | `mvn -f backend/pom.xml -DskipFrontend test` |
+| Backend integration | `backend/src/test/java/.../it` | The whole application over HTTP with a real database: setup key, login lockout, CSRF, isolation between users, forms, range check-in, noticeboard, GDPR export/delete, backups | (same command) |
+| Frontend unit | `frontend/src/**/*.test.tsx` | Components and pages with a mocked API (Vitest + Testing Library); translations complete in NL/FR/EN | `cd frontend && npm test` |
+| End-to-end | `frontend/e2e` | Real browser against the packaged jar on an empty data directory: first-run setup, registration and login, weapons with photos and import, Model 4 wizard and PDF, range check-in and staff desk, shooting log, noticeboard and messages, practice exam, data export and account deletion, phone layout | `cd frontend && npm run e2e` |
+
+`mvn -f backend/pom.xml verify` runs the first three. For the end-to-end tests, build the jar first:
+
+```bash
+mvn -f backend/pom.xml -DskipTests package
+cd frontend
+npx playwright install chromium            # once; or use an installed Chrome:
+PLAYWRIGHT_CHROME=/usr/bin/google-chrome npm run e2e
+```
+
+Playwright starts `backend/target/arsenal.jar` on port 18080 with a temporary data directory and a fixed setup key
+(`ARSENAL_SETUP_KEY`), so your own data is never touched. Set `E2E_BASE_URL` to test a server you started yourself
+instead. The tests find elements by their `id` (e.g. `#weapon-add`, `#m4-generate`), not by text, so they work in
+every language; keep those ids when changing the interface.
 
 ### Releasing
 

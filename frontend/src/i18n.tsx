@@ -1083,6 +1083,8 @@ const dicts: Record<Lang, FullDict> = { nl: { ...nl, ...nl2 }, fr: { ...fr, ...f
 const nlAll = dicts.nl
 for (const l of ['nl', 'fr', 'en'] as Lang[]) Object.assign(enums[l], enums2[l])
 export type TKey = keyof FullDict
+/** For tests: all dictionaries. */
+export const dictionaries = dicts
 
 interface I18n {
   lang: Lang

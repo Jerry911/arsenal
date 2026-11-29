@@ -16,28 +16,28 @@ export default function LogPage() {
 
   return (
     <Page title={t('log.title')} intro={t('log.intro')}
-      actions={<button className="btn primary" onClick={() => setEditing({ sessionDate: new Date().toISOString().slice(0, 10) })}>+ {t('log.add')}</button>}>
+      actions={<button id="log-add" className="btn primary" onClick={() => setEditing({ sessionDate: new Date().toISOString().slice(0, 10) })}>+ {t('log.add')}</button>}>
       {s && (
         <Card title={s.anniversaryKnown ? t('log.period', { from: date(s.periodStart), to: date(s.periodEnd) }) : t('log.periodCalendar', { from: date(s.periodStart), to: date(s.periodEnd) })}
           actions={s.licenceNumber ? <Badge tone="neutral">{s.licenceNumber}{s.categories ? ` · ${s.categories}` : ''}</Badge> : undefined}>
           <div className="grid-2">
             <div>
-              <div className="row"><strong>{t('log.sessions')}</strong><span className="spacer" /><strong>{s.validSessions} / {s.requiredSessions}</strong></div>
+              <div className="row"><strong>{t('log.sessions')}</strong><span className="spacer" /><strong id="log-valid">{s.validSessions} / {s.requiredSessions}</strong></div>
               <div className={'progress' + (s.validSessions >= s.requiredSessions ? ' done' : '')} style={{ marginTop: 6 }}>
                 <div style={{ width: `${Math.min(100, (s.validSessions / s.requiredSessions) * 100)}%` }} />
               </div>
               <div className="cell-sub" style={{ marginTop: 6 }}>{Object.entries(s.perCategory).map(([c, n]) => `${c}: ${n}`).join(' · ')}</div>
             </div>
             <div>
-              <div className="row"><strong>{t('log.quarters')}</strong><span className="spacer" /><strong>{s.quarters} / {s.requiredQuarters}</strong></div>
+              <div className="row"><strong>{t('log.quarters')}</strong><span className="spacer" /><strong id="log-quarters">{s.quarters} / {s.requiredQuarters}</strong></div>
               <div className={'progress' + (s.quarters >= s.requiredQuarters ? ' done' : '')} style={{ marginTop: 6 }}>
                 <div style={{ width: `${Math.min(100, (s.quarters / s.requiredQuarters) * 100)}%` }} />
               </div>
             </div>
           </div>
           <div className="stack" style={{ marginTop: 14 }}>
-            {s.ok ? <Alert tone="ok">{t('log.ok')}</Alert> : (
-              <Alert tone="warn">
+            {s.ok ? <Alert id="log-ok" tone="ok">{t('log.ok')}</Alert> : (
+              <Alert id="log-not-ok" tone="warn">
                 {s.validSessions < s.requiredSessions && t('log.notYet', { n: s.requiredSessions - s.validSessions })}{' '}
                 {s.quarters < s.requiredQuarters && t('log.needQuarter')}
               </Alert>
@@ -99,18 +99,18 @@ function SessionForm({ item, weapons, ammo, onClose }: { item: Session; weapons:
     <Modal title={s.id ? t('log.edit') : t('log.add')} onClose={onClose} footer={
       <>{s.id && <button className="btn danger" onClick={remove}>{t('common.delete')}</button>}<span className="spacer" />
         <button className="btn" onClick={onClose}>{t('common.cancel')}</button>
-        <button className="btn primary" onClick={save}>{t('common.save')}</button></>
+        <button id="log-save" className="btn primary" onClick={save}>{t('common.save')}</button></>
     }>
       <ErrorText error={error} />
       <div className="form-grid">
-        <Field label={t('log.date')}><input type="date" value={s.sessionDate} onChange={(e) => setS({ ...s, sessionDate: e.target.value })} /></Field>
-        <Field label={t('log.category')} hint={t('licence.categoriesHint')}>
+        <Field id="log-date" label={t('log.date')}><input type="date" value={s.sessionDate} onChange={(e) => setS({ ...s, sessionDate: e.target.value })} /></Field>
+        <Field id="log-category" label={t('log.category')} hint={t('licence.categoriesHint')}>
           <select value={s.category ?? ''} onChange={(e) => setS({ ...s, category: e.target.value || null })}>
             <option value="">—</option>
             {SSL_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </Field>
-        <Field label={t('log.club')}><input value={s.club ?? ''} onChange={(e) => setS({ ...s, club: e.target.value })} /></Field>
+        <Field id="log-club" label={t('log.club')}><input value={s.club ?? ''} onChange={(e) => setS({ ...s, club: e.target.value })} /></Field>
         <Field label={t('log.weapon')}>
           <select value={s.weaponId ?? ''} onChange={(e) => setS({ ...s, weaponId: e.target.value ? Number(e.target.value) : null })}>
             <option value="">—</option>
@@ -126,7 +126,7 @@ function SessionForm({ item, weapons, ammo, onClose }: { item: Session; weapons:
           </Field>
         )}
         <Field label={t('log.rounds')}><input type="number" min={0} value={s.rounds ?? ''} onChange={(e) => setS({ ...s, rounds: numOrNull(e.target.value) })} /></Field>
-        <Field label={t('log.signedBy')} hint={t('log.signedHint')}>
+        <Field id="log-signed-by" label={t('log.signedBy')} hint={t('log.signedHint')}>
           <input value={s.signedBy ?? ''} disabled={fromRange && !!item.signedBy} onChange={(e) => setS({ ...s, signedBy: e.target.value })} />
         </Field>
         <Field label={t('weapon.notes')} wide><textarea value={s.notes ?? ''} onChange={(e) => setS({ ...s, notes: e.target.value })} /></Field>

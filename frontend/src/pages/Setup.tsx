@@ -41,33 +41,33 @@ export default function Setup() {
       <p className="tagline">{t('setup.intro')}</p>
       <form onSubmit={submit} className="stack">
         {error ? <Alert tone="bad">{msg(error)}</Alert> : null}
-        <Field label={t('setup.key')}>
+        <Field id="setup-key" label={t('setup.key')}>
           <input className="setup-key" value={f.setupKey} onChange={set('setupKey')} placeholder="XXXX-XXXX-XXXX-XXXX" required autoFocus autoComplete="off" spellCheck={false} />
         </Field>
         <h2 style={{ marginTop: 8 }}>{t('setup.admin')}</h2>
         <div className="grid-2" style={{ gap: 12 }}>
-          <Field label={t('auth.firstName')}><input value={f.firstName} onChange={set('firstName')} required /></Field>
-          <Field label={t('auth.lastName')}><input value={f.lastName} onChange={set('lastName')} required /></Field>
-          <Field label={t('auth.email')}><input type="email" value={f.email} onChange={set('email')} required autoComplete="username" /></Field>
-          <Field label={t('auth.password')} hint={t('auth.passwordHint')}>
+          <Field id="setup-firstname" label={t('auth.firstName')}><input value={f.firstName} onChange={set('firstName')} required /></Field>
+          <Field id="setup-lastname" label={t('auth.lastName')}><input value={f.lastName} onChange={set('lastName')} required /></Field>
+          <Field id="setup-email" label={t('auth.email')}><input type="email" value={f.email} onChange={set('email')} required autoComplete="username" /></Field>
+          <Field id="setup-password" label={t('auth.password')} hint={t('auth.passwordHint')}>
             <input type="password" value={f.password} onChange={set('password')} required minLength={10} autoComplete="new-password" />
           </Field>
         </div>
         <h2 style={{ marginTop: 8 }}>{t('setup.mode')}</h2>
         <div className="choice-list">
           <label className={'choice' + (!rangeMode ? ' selected' : '')}>
-            <input type="radio" checked={!rangeMode} onChange={() => setRangeMode(false)} />
+            <input id="setup-mode-personal" type="radio" checked={!rangeMode} onChange={() => setRangeMode(false)} />
             <span>{t('setup.modePersonal')}</span>
           </label>
           <label className={'choice' + (rangeMode ? ' selected' : '')}>
-            <input type="radio" checked={rangeMode} onChange={() => setRangeMode(true)} />
+            <input id="setup-mode-range" type="radio" checked={rangeMode} onChange={() => setRangeMode(true)} />
             <span>{t('setup.modeRange')}</span>
           </label>
         </div>
         {rangeMode && (
-          <Field label={t('setup.rangeName')}><input value={f.rangeName} onChange={set('rangeName')} required /></Field>
+          <Field id="setup-range-name" label={t('setup.rangeName')}><input value={f.rangeName} onChange={set('rangeName')} required /></Field>
         )}
-        <button className="btn primary full" disabled={busy}>{t('setup.title')}</button>
+        <button id="setup-submit" className="btn primary full" disabled={busy}>{t('setup.title')}</button>
       </form>
     </AuthCard>
   )

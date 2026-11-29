@@ -14,7 +14,7 @@ const DEFAULT_ATTACHMENTS: Record<string, string[]> = {
   HUNTING: ['ID_COPY', 'MEDICAL_CERTIFICATE', 'HUNTING_PERMIT_COPY', 'COHABITANT_CONSENT'],
   PASSIVE_POSSESSION: ['ID_COPY', 'PREVIOUS_LICENCE', 'COHABITANT_CONSENT'],
 }
-const defaultAttachments = (reason: string) =>
+export const defaultAttachments = (reason: string) =>
   DEFAULT_ATTACHMENTS[reason] ?? ['ID_COPY', 'MEDICAL_CERTIFICATE', 'THEORY_PRACTICAL_EXAM', 'COHABITANT_CONSENT']
 
 export const emptyWeapon = (): Model4WeaponItem => ({ category: 'PISTOL', actionType: 'SEMI_AUTOMATIC', make: '', saveToInventory: true })
@@ -105,7 +105,7 @@ export default function Model4() {
       {done ? (
         <Card>
           <div className="checkin-hero">
-            <div className="status"><strong>{t('m4.generated')}</strong></div>
+            <div id="m4-done" className="status"><strong>{t('m4.generated')}</strong></div>
             <div className="row" style={{ justifyContent: 'center' }}>
               <button className="btn primary big" onClick={() => downloadFile(`/api/model4/requests/${done.id}/pdf`, 'model4.pdf', true)}>{t('m4.view')}</button>
               <button className="btn big" onClick={() => downloadFile(`/api/model4/requests/${done.id}/pdf?download=true`, 'model4.pdf')}>{t('common.download')}</button>
@@ -125,7 +125,7 @@ export default function Model4() {
             {step === 0 && (
               <div className="stack">
                 <div className="form-grid">
-                  <Field label={t('m4.province')} hint={t('m4.provinceHint')}>
+                  <Field id="m4-province" label={t('m4.province')} hint={t('m4.provinceHint')}>
                     <select value={p.province} onChange={(ev) => set({ province: ev.target.value as Province })}>
                       {PROVINCES.map((c) => <option key={c} value={c}>{province(c)}</option>)}
                     </select>
@@ -163,7 +163,7 @@ export default function Model4() {
                     </div>
                   </Alert>
                 ) : (
-                  <Alert tone="ok">{t('m4.profileOk')}</Alert>
+                  <Alert id="m4-profile-ok" tone="ok">{t('m4.profileOk')}</Alert>
                 )}
               </div>
             )}
@@ -187,7 +187,7 @@ export default function Model4() {
                 <div className="choice-list">
                   {MODEL4_REASONS.map((r) => (
                     <label key={r} className={'choice' + (p.reason === r ? ' selected' : '')}>
-                      <input type="radio" checked={p.reason === r} onChange={() => set({ reason: r, attachments: defaultAttachments(r) })} />
+                      <input id={'m4-reason-' + r} type="radio" checked={p.reason === r} onChange={() => set({ reason: r, attachments: defaultAttachments(r) })} />
                       <span>{e('r', r)}</span>
                     </label>
                   ))}
@@ -202,7 +202,7 @@ export default function Model4() {
                       {['DEALER', 'PRIVATE', 'INHERITANCE', 'OTHER'].map((s) => <option key={s} value={s}>{t(('seller.' + s) as TKey)}</option>)}
                     </select>
                   </Field>
-                  <Field label={t('m4.sellerName')}><input value={p.seller.name ?? ''} onChange={(ev) => set({ seller: { ...p.seller, name: ev.target.value } })} /></Field>
+                  <Field id="m4-seller-name" label={t('m4.sellerName')}><input value={p.seller.name ?? ''} onChange={(ev) => set({ seller: { ...p.seller, name: ev.target.value } })} /></Field>
                   {p.seller.type === 'DEALER' && (
                     <Field label={t('m4.sellerApproval')}><input value={p.seller.approvalNumber ?? ''} onChange={(ev) => set({ seller: { ...p.seller, approvalNumber: ev.target.value } })} /></Field>
                   )}
@@ -240,7 +240,7 @@ export default function Model4() {
                 {(household.data ?? []).filter((m) => m.adult).length === 0 ? <p className="muted small">{t('m4.noCohabitants')}</p> : (
                   <div className="grid-2" style={{ gap: 8 }}>
                     {(household.data ?? []).filter((m) => m.adult).map((m) => (
-                      <Check key={m.id} checked={(p.cohabitantIds ?? []).includes(m.id!)}
+                      <Check key={m.id} id={'m4-cohabitant-' + m.id} checked={(p.cohabitantIds ?? []).includes(m.id!)}
                         onChange={(v) => set({ cohabitantIds: v ? [...(p.cohabitantIds ?? []), m.id!] : (p.cohabitantIds ?? []).filter((x) => x !== m.id) })}>
                         {m.firstName} {m.lastName} {m.hasSignature ? '✍️' : ''}
                       </Check>
@@ -248,7 +248,7 @@ export default function Model4() {
                   </div>
                 )}
                 {hasSignature.data ? (
-                  <Check checked={!!p.signApplicant} onChange={(v) => set({ signApplicant: v })}>{t('m4.signWithMine')}</Check>
+                  <Check id="m4-sign" checked={!!p.signApplicant} onChange={(v) => set({ signApplicant: v })}>{t('m4.signWithMine')}</Check>
                 ) : <p className="muted small">{t('m4.noSignature')}</p>}
                 {prov?.officialTemplate && (
                   <Check checked={!!p.builtInLayout} onChange={(v) => set({ builtInLayout: v })}>{t('m4.forceBuiltin')}</Check>
@@ -259,9 +259,9 @@ export default function Model4() {
             )}
           </div>
           <div className="form-actions">
-            {step > 0 && <button className="btn" onClick={() => setStep(step - 1)}>{t('common.back')}</button>}
-            {step < 3 && <button className="btn primary" disabled={!canNext} onClick={() => setStep(step + 1)}>{t('common.next')}</button>}
-            {step === 3 && <button className="btn brass" disabled={busy} onClick={generate}>{t('m4.generate')}</button>}
+            {step > 0 && <button id="m4-back" className="btn" onClick={() => setStep(step - 1)}>{t('common.back')}</button>}
+            {step < 3 && <button id="m4-next" className="btn primary" disabled={!canNext} onClick={() => setStep(step + 1)}>{t('common.next')}</button>}
+            {step === 3 && <button id="m4-generate" className="btn brass" disabled={busy} onClick={generate}>{t('m4.generate')}</button>}
           </div>
         </Card>
       )}
@@ -270,7 +270,7 @@ export default function Model4() {
         {history.data && history.data.length === 0 && <Empty>{t('common.none')}</Empty>}
         {history.data && history.data.length > 0 && (
           <div className="table-wrap">
-            <table>
+            <table id="m4-history">
               <thead>
                 <tr><th>{t('m4.date')}</th><th>{t('profile.province')}</th><th>{t('nav.weapons')}</th><th>{t('m4.status')}</th><th></th></tr>
               </thead>
@@ -360,9 +360,9 @@ export function WeaponEditor({ index, item, inventory, onChange, onRemove }: {
               {ACTION_TYPES.map((c) => <option key={c} value={c}>{e('act', c)}</option>)}
             </select>
           </Field>
-          <Field label={t('weapon.make')}><input {...str('make')} required /></Field>
-          <Field label={t('weapon.model')}><input {...str('model')} /></Field>
-          <Field label={t('weapon.calibre')}><input {...str('calibre')} /></Field>
+          <Field id={`w${index}-make`} label={t('weapon.make')}><input {...str('make')} required /></Field>
+          <Field id={`w${index}-model`} label={t('weapon.model')}><input {...str('model')} /></Field>
+          <Field id={`w${index}-calibre`} label={t('weapon.calibre')}><input {...str('calibre')} /></Field>
           <Field label={t('weapon.serial')} hint={t('common.optional')}><input {...str('serialNumber')} /></Field>
           <Field label={t('weapon.capacity')}><input {...num('capacity')} /></Field>
           <Field label={t('weapon.barrel')}><input {...num('barrelLengthMm')} /></Field>

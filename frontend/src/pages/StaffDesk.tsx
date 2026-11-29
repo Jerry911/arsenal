@@ -56,13 +56,13 @@ export default function StaffDesk() {
           {present.data && present.data.length === 0 && <Empty>{t('staff.nobody')}</Empty>}
           <div className="present-list">
             {present.data?.map((v) => (
-              <div className="present-item" key={v.id}>
+              <div className="present-item" id={'present-' + v.userId} key={v.id}>
                 <span className="pulse" />
                 <div className="grow">
                   <div className="cell-title">{v.firstName} {v.lastName} {v.lane && <span className="lane-tag">{v.lane}</span>}</div>
                   <div className="cell-sub">{t('staff.since')} {dateTime(v.checkedInAt)} · {v.licenceSummary}</div>
                 </div>
-                <button className="btn sm" onClick={() => act(`/api/range/staff/visits/${v.id}/check-out`)}>{t('range.checkOut')}</button>
+                <button id={'present-checkout-' + v.userId} className="btn sm" onClick={() => act(`/api/range/staff/visits/${v.id}/check-out`)}>{t('range.checkOut')}</button>
               </div>
             ))}
           </div>
@@ -75,7 +75,7 @@ export default function StaffDesk() {
           </div>
         </Card>
       </div>
-      <Card title={t('staff.find')} actions={<input placeholder={t('common.search')} value={q} onChange={(ev) => setQ(ev.target.value)} style={{ maxWidth: 280 }} autoFocus />}>
+      <Card title={t('staff.find')} actions={<input id="staff-search" placeholder={t('common.search')} value={q} onChange={(ev) => setQ(ev.target.value)} style={{ maxWidth: 280 }} autoFocus />}>
         <p className="muted small">{t('staff.membersInfo')}</p>
         {members && members.length === 0 && <Empty>{t('common.none')}</Empty>}
         {members && members.length > 0 && (
@@ -86,7 +86,7 @@ export default function StaffDesk() {
               </thead>
               <tbody>
                 {members.map((m) => (
-                  <tr key={m.id}>
+                  <tr key={m.id} id={'member-' + m.id}>
                     <td>
                       <div className="cell-title">{m.lastName} {m.firstName}</div>
                       <div className="cell-sub">{date(m.birthDate)}{m.birthDate && address(m) ? ' · ' : ''}{address(m)}</div>
@@ -111,7 +111,7 @@ export default function StaffDesk() {
                       ) : (
                         <div className="row" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
                           <input placeholder={t('range.lane')} value={lanes[m.id] ?? ''} onChange={(ev) => setLanes({ ...lanes, [m.id]: ev.target.value })} style={{ width: 70, padding: '5px 8px' }} />
-                          <button className="btn sm primary" onClick={() => act(`/api/range/staff/members/${m.id}/check-in`, { lane: lanes[m.id] ?? '' })}>{t('range.checkIn')}</button>
+                          <button id={'member-checkin-' + m.id} className="btn sm primary" onClick={() => act(`/api/range/staff/members/${m.id}/check-in`, { lane: lanes[m.id] ?? '' })}>{t('range.checkIn')}</button>
                         </div>
                       )}
                     </td>

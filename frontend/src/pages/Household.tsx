@@ -23,9 +23,9 @@ export default function Household() {
     <Page title={t('hh.title')} intro={t('hh.intro')}>
       <Card title={t('hh.mySignature')}>
         <p className="muted small">{t('hh.mySignatureHint')}</p>
-        {mySig.data !== undefined && <SignaturePad key={sigVersion} existingUrl={mySig.data} onSave={saveMine} />}
+        {mySig.data !== undefined && <SignaturePad id="my-signature" key={sigVersion} existingUrl={mySig.data} onSave={saveMine} />}
       </Card>
-      <Card title={t('hh.members')} actions={<button className="btn primary" onClick={() => setEditing({ firstName: '', lastName: '' })}>+ {t('hh.add')}</button>}>
+      <Card title={t('hh.members')} actions={<button id="household-add" className="btn primary" onClick={() => setEditing({ firstName: '', lastName: '' })}>+ {t('hh.add')}</button>}>
         {data && data.length === 0 && <Empty>{t('hh.empty')}</Empty>}
         {data && data.length > 0 && (
           <div className="table-wrap">
@@ -76,21 +76,21 @@ function MemberForm({ member, onClose }: { member: HouseholdMember; onClose: () 
     <Modal title={m.id ? t('hh.edit') : t('hh.add')} onClose={onClose} footer={
       <>{m.id && <button className="btn danger" onClick={remove}>{t('common.delete')}</button>}<span className="spacer" />
         <button className="btn" onClick={onClose}>{t('common.close')}</button>
-        <button className="btn primary" onClick={save} disabled={!m.firstName.trim() || !m.lastName.trim()}>{t('common.save')}</button></>
+        <button id="member-save" className="btn primary" onClick={save} disabled={!m.firstName.trim() || !m.lastName.trim()}>{t('common.save')}</button></>
     }>
       <ErrorText error={error} />
       <div className="form-grid">
-        <Field label={t('auth.firstName')}><input {...str('firstName')} /></Field>
-        <Field label={t('auth.lastName')}><input {...str('lastName')} /></Field>
-        <Field label={t('hh.relationship')}><input {...str('relationship')} /></Field>
-        <Field label={t('profile.birthDate')}><input type="date" {...str('birthDate')} /></Field>
+        <Field id="member-firstname" label={t('auth.firstName')}><input {...str('firstName')} /></Field>
+        <Field id="member-lastname" label={t('auth.lastName')}><input {...str('lastName')} /></Field>
+        <Field id="member-relationship" label={t('hh.relationship')}><input {...str('relationship')} /></Field>
+        <Field id="member-birthdate" label={t('profile.birthDate')}><input type="date" {...str('birthDate')} /></Field>
         <Field label={t('profile.birthPlace')}><input {...str('birthPlace')} /></Field>
         <Field label={t('profile.nationalNumber')}><input {...str('nationalNumber')} className="mono" /></Field>
       </div>
       {m.id && (
         <div style={{ marginTop: 16 }}>
           <h3>{t('hh.sign')}</h3>
-          <SignaturePad existingUrl={m.hasSignature ? `/api/household/${m.id}/signature?t=${Date.now()}` : null} onSave={saveSig} />
+          <SignaturePad id="member-signature" existingUrl={m.hasSignature ? `/api/household/${m.id}/signature?t=${Date.now()}` : null} onSave={saveSig} />
         </div>
       )}
     </Modal>

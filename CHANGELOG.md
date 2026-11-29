@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-11-29
+
+### Added
+
+- Test suites: backend unit tests, backend integration tests (full application over HTTP), frontend unit tests
+  (Vitest + Testing Library) and end-to-end browser tests (Playwright). They run in CI and before every release.
+- Stable element ids in the web interface, used by the tests instead of button texts.
+- `ARSENAL_SETUP_KEY`: optional fixed first-run setup key for automated deployments and tests.
+
+### Fixed
+
+- Messages: the page went blank after sending a reply in current Chrome versions (`scrollIntoView` now returns a
+  promise, which React took for a cleanup function). Found by the new end-to-end tests.
+- After registering, new members now land on their profile page as intended, instead of the overview.
+
 ### Changed
 
 - Releases are automatic: raising `<version>` in `backend/pom.xml` (with a matching CHANGELOG section) and pushing to
