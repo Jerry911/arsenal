@@ -1,0 +1,17 @@
+# build output
+backend/target/
+frontend/dist/
+frontend/node_modules/
+packaging/out/
+
+# local data (database, encryption key) - never commit
+data/
+.arsenal/
+*.mv.db
+secret.key
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.DS_Store

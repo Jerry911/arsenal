@@ -1,0 +1,81 @@
+arsenal:
+  # Where the database, encryption key and logs live. Docker sets this to /data.
+  data-dir: ${ARSENAL_DATA_DIR:${user.home}/.arsenal}
+  # Optional: base64 encoded 32-byte AES key. If empty, a key is generated in <data-dir>/secret.key
+  encryption-key: ${ARSENAL_ENCRYPTION_KEY:}
+  # Public URL, used in e-mails (e.g. https://arsenal.myrange.be)
+  public-url: ${ARSENAL_PUBLIC_URL:http://localhost:8080}
+  mail-from: ${ARSENAL_MAIL_FROM:arsenal@localhost}
+  # Days before expiry on which a reminder e-mail is sent
+  reminder-days: ${ARSENAL_REMINDER_DAYS:90,30,7}
+  # Set to true when running behind HTTPS (reverse proxy) so cookies get the Secure flag
+  secure-cookies: ${ARSENAL_SECURE_COOKIES:false}
+
+server:
+  port: ${ARSENAL_PORT:8080}
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${arsenal.secure-cookies}
+        name: ARSENAL_SESSION
+  error:
+    include-message: always
+
+spring:
+  application:
+    name: arsenal
+  datasource:
+    url: ${ARSENAL_DB_URL:jdbc:h2:file:${arsenal.data-dir}/db/arsenal;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;AUTO_SERVER=FALSE}
+    username: ${ARSENAL_DB_USER:arsenal}
+    password: ${ARSENAL_DB_PASSWORD:arsenal}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
+  mail:
+    host: ${ARSENAL_SMTP_HOST:}
+    port: ${ARSENAL_SMTP_PORT:587}
+    username: ${ARSENAL_SMTP_USER:}
+    password: ${ARSENAL_SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${ARSENAL_SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${ARSENAL_SMTP_STARTTLS:true}
+  jackson:
+    default-property-inclusion: non_null
+    deserialization:
+      fail-on-null-for-primitives: false
+      fail-on-unknown-properties: false
+
+management:
+  health:
+    mail:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  file:
+    name: ${arsenal.data-dir}/logs/arsenal.log
+  level:
+    root: INFO
+    org.hibernate.orm.deprecation: WARN

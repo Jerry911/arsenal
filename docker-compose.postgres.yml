@@ -1,0 +1,38 @@
+# Arsenal with PostgreSQL, for larger ranges or when you already run Postgres.
+#   docker compose -f docker-compose.postgres.yml up -d
+services:
+  arsenal:
+    image: ghcr.io/pleysje/arsenal:latest
+    build: .
+    container_name: arsenal
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    volumes:
+      - arsenal-data:/data   # still used for the encryption key and logs
+    environment:
+      ARSENAL_PUBLIC_URL: "http://localhost:8080"
+      ARSENAL_DB_URL: "jdbc:postgresql://db:5432/arsenal"
+      ARSENAL_DB_USER: arsenal
+      ARSENAL_DB_PASSWORD: change-me
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: arsenal
+      POSTGRES_USER: arsenal
+      POSTGRES_PASSWORD: change-me
+    volumes:
+      - arsenal-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arsenal"]
+      interval: 10s
+      retries: 5
+
+volumes:
+  arsenal-data:
+  arsenal-db:

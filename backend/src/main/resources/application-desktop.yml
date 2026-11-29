@@ -1,0 +1,6 @@
+# Profile used by the Windows / macOS / Linux executables (jpackage).
+# Only reachable from this computer; opens the browser at start-up.
+arsenal:
+  desktop: true
+server:
+  address: 127.0.0.1
