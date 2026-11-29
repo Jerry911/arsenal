@@ -25,16 +25,26 @@ public class WeaponController {
     private final WeaponRepository weapons;
     private final LicenceRepository licences;
     private final CurrentUser current;
+    private final com.pleysje.repo.AttachmentRepository attachments;
+    private final com.pleysje.service.ImportService importer;
 
-    public WeaponController(WeaponRepository weapons, LicenceRepository licences, CurrentUser current) {
+    public WeaponController(WeaponRepository weapons, LicenceRepository licences, CurrentUser current,
+                            com.pleysje.repo.AttachmentRepository attachments, com.pleysje.service.ImportService importer) {
+        this.importer = importer;
         this.weapons = weapons;
         this.licences = licences;
         this.current = current;
+        this.attachments = attachments;
     }
 
     @GetMapping
     public List<WeaponDto> list() {
-        return weapons.findByOwnerIdOrderByMakeAscModelAsc(current.id()).stream().map(WeaponDto::of).toList();
+        Long me = current.id();
+        java.util.Map<Long, Long> photo = new java.util.HashMap<>();
+        for (Object[] row : attachments.firstPhotoPerWeapon(me)) {
+            photo.put((Long) row[0], (Long) row[1]);
+        }
+        return weapons.findByOwnerIdOrderByMakeAscModelAsc(me).stream().map(w -> WeaponDto.of(w, photo.get(w.id))).toList();
     }
 
     @GetMapping("/{id}")
@@ -55,6 +65,31 @@ public class WeaponController {
         Weapon w = weapons.findByIdAndOwnerId(id, current.id()).orElseThrow(ApiException::notFound);
         dto.applyTo(w);
         return WeaponDto.of(weapons.save(w));
+    }
+
+    /** Reads an Excel or CSV weapon list and shows what would be imported. */
+    @PostMapping(value = "/import/preview", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    public com.pleysje.service.ImportService.Preview importPreview(
+            @org.springframework.web.bind.annotation.RequestParam("file") org.springframework.web.multipart.MultipartFile file)
+            throws java.io.IOException {
+        current.id();
+        return importer.preview(file.getBytes(), file.getOriginalFilename());
+    }
+
+    @PostMapping("/import")
+    @Transactional
+    public java.util.Map<String, Integer> importWeapons(@RequestBody List<@Valid WeaponDto> rows) {
+        Long me = current.id();
+        if (rows.size() > 1000) {
+            throw ApiException.bad("import_too_large", "At most 1000 weapons per import");
+        }
+        for (WeaponDto dto : rows) {
+            Weapon w = new Weapon();
+            w.ownerId = me;
+            dto.applyTo(w);
+            weapons.save(w);
+        }
+        return java.util.Map.of("imported", rows.size());
     }
 
     @DeleteMapping("/{id}")

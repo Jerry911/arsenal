@@ -5,8 +5,11 @@ import com.pleysje.domain.Province;
 import com.pleysje.pdf.Model4Payload;
 import com.pleysje.repo.ProvinceTemplateRepository;
 import com.pleysje.security.CurrentUser;
-import com.pleysje.service.Model4Service;
-import com.pleysje.service.Model4Service.RequestSummary;
+import com.pleysje.domain.Enums.FormType;
+import com.pleysje.pdf.EfpPayload;
+import com.pleysje.pdf.Model9Payload;
+import com.pleysje.service.FormService;
+import com.pleysje.service.FormService.RequestSummary;
 import jakarta.validation.Valid;
 import java.util.Arrays;
 import java.util.List;
@@ -27,56 +30,78 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/model4")
+@RequestMapping("/api")
 public class Model4Controller {
 
-    private final Model4Service service;
+    private final FormService service;
     private final ProvinceTemplateRepository templates;
     private final CurrentUser current;
 
-    public Model4Controller(Model4Service service, ProvinceTemplateRepository templates, CurrentUser current) {
+    public Model4Controller(FormService service, ProvinceTemplateRepository templates, CurrentUser current) {
         this.service = service;
         this.templates = templates;
         this.current = current;
     }
 
-    public record ProvinceInfo(String code, String nameNl, String nameFr, String formLanguage, boolean officialTemplate) {
+    public record ProvinceInfo(String code, String nameNl, String nameFr, String formLanguage, boolean officialTemplate,
+                               boolean officialModel9, boolean officialEfp) {
     }
 
-    @GetMapping("/provinces")
+    @GetMapping({"/model4/provinces", "/forms/provinces"})
     public List<ProvinceInfo> provinces() {
         String lang = current.user().language;
         return Arrays.stream(Province.values()).map(p -> new ProvinceInfo(p.name(), p.nameNl(), p.nameFr(),
-                p.formLanguage(lang), templates.findByProvince(p).map(t -> t.pdf != null).orElse(false))).toList();
+                p.formLanguage(lang), official(p, FormType.MODEL4), official(p, FormType.MODEL9), official(p, FormType.EFP))).toList();
     }
 
-    @GetMapping("/requests")
+    private boolean official(Province p, FormType t) {
+        return templates.findByProvinceAndFormType(p, t).map(x -> x.pdf != null).orElse(false);
+    }
+
+    // ---- Model 9 and European firearms pass ----
+
+    @GetMapping("/forms/{type}/requests")
+    public List<RequestSummary> listForms(@PathVariable FormType type) {
+        return service.list(current.id(), type);
+    }
+
+    @PostMapping("/forms/MODEL9/requests")
+    public RequestSummary createModel9(@Valid @RequestBody Model9Payload payload) {
+        return service.createModel9(current.id(), payload);
+    }
+
+    @PostMapping("/forms/EFP/requests")
+    public RequestSummary createEfp(@Valid @RequestBody EfpPayload payload) {
+        return service.createEfp(current.id(), payload);
+    }
+
+    @GetMapping("/model4/requests")
     public List<RequestSummary> list() {
-        return service.list(current.id());
+        return service.list(current.id(), FormType.MODEL4);
     }
 
-    @PostMapping("/requests")
+    @PostMapping("/model4/requests")
     public RequestSummary create(@Valid @RequestBody Model4Payload payload) {
-        return service.create(current.id(), payload);
+        return service.createModel4(current.id(), payload);
     }
 
-    @PutMapping("/requests/{id}")
+    @PutMapping("/model4/requests/{id}")
     public RequestSummary update(@PathVariable Long id, @Valid @RequestBody Model4Payload payload) {
-        return service.update(current.id(), id, payload);
+        return service.updateModel4(current.id(), id, payload);
     }
 
-    @PatchMapping("/requests/{id}/status")
+    @PatchMapping({"/model4/requests/{id}/status", "/forms/requests/{id}/status"})
     public RequestSummary status(@PathVariable Long id, @RequestBody Map<String, String> body) {
         return service.setStatus(current.id(), id, Model4Status.valueOf(body.get("status")));
     }
 
-    @DeleteMapping("/requests/{id}")
+    @DeleteMapping({"/model4/requests/{id}", "/forms/requests/{id}"})
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(current.id(), id);
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/requests/{id}/pdf")
+    @GetMapping({"/model4/requests/{id}/pdf", "/forms/requests/{id}/pdf"})
     public ResponseEntity<byte[]> pdf(@PathVariable Long id, @RequestParam(required = false) Boolean builtIn,
                                       @RequestParam(defaultValue = "false") boolean download) {
         var r = service.pdf(current.id(), id, builtIn);

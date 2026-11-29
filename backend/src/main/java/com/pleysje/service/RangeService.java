@@ -33,9 +33,11 @@ public class RangeService {
     private final LicenceRepository licences;
     private final SettingsService settings;
     private final MailService mail;
+    private final com.pleysje.repo.ShootingSessionRepository sessions;
 
     public RangeService(CheckInRepository checkIns, UserRepository users, LicenceRepository licences,
-                        SettingsService settings, MailService mail) {
+                        SettingsService settings, MailService mail, com.pleysje.repo.ShootingSessionRepository sessions) {
+        this.sessions = sessions;
         this.checkIns = checkIns;
         this.users = users;
         this.licences = licences;
@@ -107,7 +109,38 @@ public class RangeService {
                 + (l.number == null ? "" : " " + l.number)
                 + (l.expiresOn == null ? "" : " (geldig tot " + l.expiresOn.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ")"))
                 .orElse("GEEN GELDIGE LICENTIE");
-        return visit(checkIns.save(c), u);
+        CheckIn saved = checkIns.save(c);
+        logSession(saved, u, staffId);
+        return visit(saved, u);
+    }
+
+    /** Every visit becomes an entry in the member's shooting log; signed when staff registered it. */
+    private void logSession(CheckIn c, User member, Long staffId) {
+        LocalDate day = LocalDate.ofInstant(c.checkedInAt, ZONE);
+        com.pleysje.domain.ShootingSession s = new com.pleysje.domain.ShootingSession();
+        s.ownerId = member.id;
+        s.sessionDate = day;
+        s.club = settings.get().rangeName;
+        s.checkInId = c.id;
+        s.signedBy = staffId == null ? null : signature(staffId);
+        sessions.save(s);
+    }
+
+    private String signature(Long staffId) {
+        String range = settings.get().rangeName;
+        String staff = users.findById(staffId).map(User::fullName).orElse("?");
+        return range == null ? staff : staff + " (" + range + ")";
+    }
+
+    /** Staff confirm (sign) a visit in the member's shooting log. */
+    @Transactional
+    public void signVisit(Long visitId, Long staffId) {
+        sessions.findByCheckInId(visitId).ifPresent(s -> {
+            if (s.signedBy == null || s.signedBy.isBlank()) {
+                s.signedBy = signature(staffId);
+                sessions.save(s);
+            }
+        });
     }
 
     @Transactional

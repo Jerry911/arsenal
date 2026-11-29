@@ -16,6 +16,7 @@ export default function ProfilePage() {
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '' })
   const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [importMsg, setImportMsg] = useState<string | null>(null)
 
   useEffect(() => {
     if (data) setP(data.profile)
@@ -156,10 +157,30 @@ export default function ProfilePage() {
         <Card title={t('profile.gdpr')}>
           <p className="muted">{t('profile.gdprText')}</p>
           <div className="row">
+            <button className="btn" onClick={() => downloadFile('/api/me/export.zip', 'arsenal-export.zip')}>{t('profile.exportZip')}</button>
             <button className="btn" onClick={() => downloadFile('/api/me/export', 'arsenal-export.json')}>{t('profile.export')}</button>
             <button className="btn danger" onClick={() => setDeleting(true)}>{t('profile.deleteAccount')}</button>
           </div>
         </Card>
+      </div>
+      <Card title={t('profile.import')}>
+        <p className="muted">{t('profile.importText')}</p>
+        {importMsg && <Alert tone="ok">{importMsg}</Alert>}
+        <input type="file" accept=".zip,application/zip" onChange={async (ev) => {
+          const f = ev.target.files?.[0]
+          if (!f) return
+          const fd = new FormData()
+          fd.append('file', f)
+          try {
+            const r = await api<{ weapons: number; licences: number; files: number; sessions: number }>('/api/me/import', { method: 'POST', body: fd })
+            setImportMsg(t('profile.imported', { w: r.weapons, l: r.licences, f: r.files, s: r.sessions }))
+            reload()
+          } catch (err) {
+            setError(err)
+          }
+        }} />
+      </Card>
+      <div>
       </div>
       {deleting && <DeleteAccount onClose={() => setDeleting(false)} onDeleted={() => { setUser(null); navigate('/login') }} />}
     </Page>

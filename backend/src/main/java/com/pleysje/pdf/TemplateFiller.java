@@ -10,7 +10,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.multipdf.PDFMergerUtility;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
 import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
 import org.apache.pdfbox.pdmodel.interactive.form.PDButton;
 import org.apache.pdfbox.pdmodel.interactive.form.PDCheckBox;
@@ -73,6 +79,15 @@ public final class TemplateFiller {
 
     public static byte[] fill(byte[] pdf, Map<String, String> mapping, Map<String, String> data, boolean flatten)
             throws IOException {
+        return fill(pdf, mapping, data, flatten, Map.of());
+    }
+
+    /**
+     * Fills the form. {@code images} maps data keys (e.g. {@link Model4Data#SIGNATURE_IMAGE}) to PNG bytes; a field mapped
+     * to such a key gets the image drawn on its position instead of text.
+     */
+    public static byte[] fill(byte[] pdf, Map<String, String> mapping, Map<String, String> data, boolean flatten,
+                              Map<String, byte[]> images) throws IOException {
         try (PDDocument doc = Loader.loadPDF(pdf)) {
             PDAcroForm form = doc.getDocumentCatalog().getAcroForm();
             if (form == null) {
@@ -85,6 +100,13 @@ public final class TemplateFiller {
                 }
                 PDField f = form.getField(e.getKey());
                 if (f == null) {
+                    continue;
+                }
+                if (images.containsKey(source) || Model4Data.SIGNATURE_IMAGE.equals(source)) {
+                    byte[] png = images.get(source);
+                    if (png != null && png.length > 0) {
+                        drawImage(doc, f, png);
+                    }
                     continue;
                 }
                 String value = source.startsWith("=") ? source.substring(1) : data.getOrDefault(source, "");
@@ -100,6 +122,56 @@ public final class TemplateFiller {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             doc.save(out);
             return out.toByteArray();
+        }
+    }
+
+    private static void drawImage(PDDocument doc, PDField f, byte[] png) throws IOException {
+        PDImageXObject img = PDImageXObject.createFromByteArray(doc, png, "signature");
+        for (PDAnnotationWidget w : f.getWidgets()) {
+            PDPage page = w.getPage();
+            if (page == null) {
+                for (PDPage p : doc.getPages()) {
+                    if (p.getAnnotations().contains(w)) {
+                        page = p;
+                        break;
+                    }
+                }
+            }
+            if (page == null) {
+                continue;
+            }
+            PDRectangle r = w.getRectangle();
+            float scale = Math.min(r.getWidth() / img.getWidth(), r.getHeight() / img.getHeight());
+            float iw = img.getWidth() * scale;
+            float ih = img.getHeight() * scale;
+            try (PDPageContentStream cs = new PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true)) {
+                cs.drawImage(img, r.getLowerLeftX() + (r.getWidth() - iw) / 2, r.getLowerLeftY() + (r.getHeight() - ih) / 2, iw, ih);
+            }
+        }
+    }
+
+    /** Concatenates PDFs (e.g. a Model 4 followed by the cohabitant declarations). */
+    public static byte[] merge(List<byte[]> pdfs) throws IOException {
+        if (pdfs.size() == 1) {
+            return pdfs.getFirst();
+        }
+        try (PDDocument target = new PDDocument()) {
+            PDFMergerUtility merger = new PDFMergerUtility();
+            List<PDDocument> open = new ArrayList<>();
+            try {
+                for (byte[] b : pdfs) {
+                    PDDocument d = Loader.loadPDF(b);
+                    open.add(d);
+                    merger.appendDocument(target, d);
+                }
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                target.save(out);
+                return out.toByteArray();
+            } finally {
+                for (PDDocument d : open) {
+                    d.close();
+                }
+            }
         }
     }
 

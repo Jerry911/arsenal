@@ -67,9 +67,10 @@ export function Login() {
           t('auth.registrationClosed')
         )}
         <div style={{ marginTop: 8 }}>
-          <Link to="/privacy">{t('nav.privacy')}</Link>
+          <Link to="/privacy">{t('nav.privacy')}</Link> · <Link to="/exam">{t('nav.exam')}</Link>
         </div>
       </div>
+      <div className="free-note"><strong>{t('free.badge')}.</strong> {t('free.line')}</div>
     </AuthCard>
   )
 }

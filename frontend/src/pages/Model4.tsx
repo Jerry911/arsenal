@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import {
   ACTION_TYPES, api, ATTACHMENTS, downloadFile, MODEL4_REASONS, PROVINCES, WEAPON_CATEGORIES,
-  type Licence, type Model4Payload, type Model4Summary, type Model4WeaponItem, type Profile, type Province, type Weapon,
+  type HouseholdMember, type Licence, type Model4Payload, type Model4Summary, type Model4WeaponItem, type Profile, type Province, type Weapon,
 } from '../api'
 import { Alert, Badge, Card, Check, Empty, ErrorText, Field, numOrNull, Page, useLoad } from '../components/ui'
 import { useI18n, type TKey } from '../i18n'
@@ -17,7 +17,7 @@ const DEFAULT_ATTACHMENTS: Record<string, string[]> = {
 const defaultAttachments = (reason: string) =>
   DEFAULT_ATTACHMENTS[reason] ?? ['ID_COPY', 'MEDICAL_CERTIFICATE', 'THEORY_PRACTICAL_EXAM', 'COHABITANT_CONSENT']
 
-const emptyWeapon = (): Model4WeaponItem => ({ category: 'PISTOL', actionType: 'SEMI_AUTOMATIC', make: '', saveToInventory: true })
+export const emptyWeapon = (): Model4WeaponItem => ({ category: 'PISTOL', actionType: 'SEMI_AUTOMATIC', make: '', saveToInventory: true })
 
 function newPayload(province: Province | null | undefined): Model4Payload {
   return {
@@ -39,6 +39,8 @@ export default function Model4() {
   const weapons = useLoad(() => api<Weapon[]>('/api/weapons'))
   const licences = useLoad(() => api<Licence[]>('/api/licences'))
   const history = useLoad(() => api<Model4Summary[]>('/api/model4/requests'))
+  const household = useLoad(() => api<HouseholdMember[]>('/api/household'))
+  const hasSignature = useLoad(async () => (await api<Response>('/api/me/signature', { raw: true })).status === 200)
 
   const [step, setStep] = useState(0)
   const [p, setP] = useState<Model4Payload | null>(null)
@@ -234,6 +236,20 @@ export default function Model4() {
                   <Field label={t('m4.date')}><input type="date" value={p.date ?? ''} onChange={(ev) => set({ date: ev.target.value })} /></Field>
                   <Field label={t('m4.remarks')} wide><textarea value={p.remarks ?? ''} onChange={(ev) => set({ remarks: ev.target.value })} /></Field>
                 </div>
+                <h3 style={{ marginTop: 8 }}>{t('m4.cohabitants')}</h3>
+                {(household.data ?? []).filter((m) => m.adult).length === 0 ? <p className="muted small">{t('m4.noCohabitants')}</p> : (
+                  <div className="grid-2" style={{ gap: 8 }}>
+                    {(household.data ?? []).filter((m) => m.adult).map((m) => (
+                      <Check key={m.id} checked={(p.cohabitantIds ?? []).includes(m.id!)}
+                        onChange={(v) => set({ cohabitantIds: v ? [...(p.cohabitantIds ?? []), m.id!] : (p.cohabitantIds ?? []).filter((x) => x !== m.id) })}>
+                        {m.firstName} {m.lastName} {m.hasSignature ? '✍️' : ''}
+                      </Check>
+                    ))}
+                  </div>
+                )}
+                {hasSignature.data ? (
+                  <Check checked={!!p.signApplicant} onChange={(v) => set({ signApplicant: v })}>{t('m4.signWithMine')}</Check>
+                ) : <p className="muted small">{t('m4.noSignature')}</p>}
                 {prov?.officialTemplate && (
                   <Check checked={!!p.builtInLayout} onChange={(v) => set({ builtInLayout: v })}>{t('m4.forceBuiltin')}</Check>
                 )}
@@ -292,7 +308,7 @@ export default function Model4() {
   )
 }
 
-function WeaponEditor({ index, item, inventory, onChange, onRemove }: {
+export function WeaponEditor({ index, item, inventory, onChange, onRemove }: {
   index: number; item: Model4WeaponItem; inventory: Weapon[]; onChange: (w: Model4WeaponItem) => void; onRemove?: () => void
 }) {
   const { t, e } = useI18n()

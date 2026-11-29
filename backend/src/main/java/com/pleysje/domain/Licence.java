@@ -25,8 +25,12 @@ public class Licence {
     @Enumerated(EnumType.STRING)
     public LicenceType type;
 
+    /** Licence / permit number, encrypted at rest. */
+    @jakarta.persistence.Convert(converter = com.pleysje.security.EncryptedStringConverter.class)
     public String number;
     public String issuingAuthority;
+    /** Weapon categories of a sport shooter licence, e.g. "B,D". */
+    public String categories;
     public LocalDate issuedOn;
     public LocalDate expiresOn;
     public Long weaponId;

@@ -49,4 +49,20 @@ public final class Enums {
     }
 
     public enum Model4Status { DRAFT, GENERATED, SUBMITTED, APPROVED, REFUSED }
+
+    /** Forms Arsenal can prepare. */
+    public enum FormType { MODEL4, MODEL9, EFP, COHABITANT }
+
+    /** EU firearms directive categories plus Belgian specifics. */
+    public enum Classification { EU_A, EU_B, EU_C, FREELY_AVAILABLE, DEACTIVATED, HISTORICAL }
+
+    public enum AttachmentKind { PHOTO, DOCUMENT, LINK }
+
+    public enum AmmoKind { FACTORY, RELOAD }
+
+    public enum ComponentType { POWDER, PRIMER, BULLET, CASE }
+
+    public enum ListingCategory { WEAPON, PART_PERMIT, PART_FREE, AMMO_RELOADING, OPTICS, ACCESSORY, OTHER }
+
+    public enum ListingStatus { ACTIVE, RESERVED, SOLD, CLOSED }
 }

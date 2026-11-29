@@ -56,6 +56,12 @@ public class User {
     @Enumerated(EnumType.STRING)
     public Province province;
 
+    /** PNG of the user's signature, encrypted. */
+    @Convert(converter = com.pleysje.security.EncryptedBytesConverter.class)
+    @Column(name = "signature_enc")
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.VARBINARY)
+    public byte[] signature;
+
     public String language = "nl";
     public boolean reminderEmails = true;
     public boolean rangeEmails = false;

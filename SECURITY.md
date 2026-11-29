@@ -10,8 +10,12 @@ addresses). Please report vulnerabilities privately through GitHub's
 - Sessions: HTTP-only, SameSite=Lax cookie; session id rotated at sign-in; CSRF protection on every write.
 - Authorisation: every query on personal data is scoped to the signed-in user; roles are re-checked on every request,
   so blocking or demoting an account takes effect immediately.
-- Encryption at rest: national register number, serial numbers and Model 4 requests are encrypted with AES-256-GCM.
-  The key is `ARSENAL_ENCRYPTION_KEY` or `<data dir>/secret.key`.
+- Encryption at rest (AES-256-GCM): national register numbers, serial numbers, licence numbers, form requests, photos,
+  documents and signatures. The key is `ARSENAL_ENCRYPTION_KEY` or `<data dir>/secret.key`.
+- Uploads: the file type is detected from the content (JPEG, PNG, WebP, GIF, PDF only), max. 15 MB; files are served
+  with `X-Content-Type-Options: nosniff`. Noticeboard photos are only visible to signed-in users while the listing is open.
+- Messages can only be sent to the owner of a listing or to someone you already talk to.
+- Backups (database + key) and data exports (ZIP) are **not** encrypted: store them safely.
 - Headers: Content-Security-Policy, X-Frame-Options, Referrer-Policy, nosniff.
 - The first-run setup key is printed only on the console (not in the log file) and is single use.
 

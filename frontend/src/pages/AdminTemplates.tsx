@@ -7,13 +7,19 @@ interface Summary { province: Province; fileName?: string; uploadedAt?: string; 
 interface FieldInfo { name: string; type: string; options: string[]; suggestion?: string }
 interface Detail { province: Province; fileName?: string; authorityAddress?: string; fields: FieldInfo[]; mapping: Record<string, string>; keys: { key: string; description: string }[] }
 
+type Form = 'MODEL4' | 'MODEL9' | 'EFP'
+
 export default function AdminTemplates() {
-  const { t, province, date } = useI18n()
-  const { data, reload } = useLoad(() => api<Summary[]>('/api/admin/templates'))
+  const { t, e, province, date } = useI18n()
+  const [form, setForm] = useState<Form>('MODEL4')
+  const { data, reload } = useLoad(() => api<Summary[]>(`/api/admin/templates?form=${form}`), [form])
   const [open, setOpen] = useState<Province | null>(null)
 
   return (
     <Page title={t('admin.templates')} intro={t('admin.templatesInfo')}>
+      <div className="tabs">
+        {(['MODEL4', 'MODEL9', 'EFP'] as Form[]).map((f) => <button key={f} className={form === f ? 'active' : ''} onClick={() => setForm(f)}>{e('form', f)}</button>)}
+      </div>
       <Card>
         <div className="table-wrap">
           <table>
@@ -39,13 +45,14 @@ export default function AdminTemplates() {
           </table>
         </div>
       </Card>
-      {open && <TemplateEditor province={open} onClose={() => { setOpen(null); reload() }} />}
+      {open && <TemplateEditor province={open} form={form} onClose={() => { setOpen(null); reload() }} />}
     </Page>
   )
 }
 
-function TemplateEditor({ province: code, onClose }: { province: Province; onClose: () => void }) {
-  const { t, province } = useI18n()
+function TemplateEditor({ province: code, form, onClose }: { province: Province; form: Form; onClose: () => void }) {
+  const { t, e, province } = useI18n()
+  const q = `?form=${form}`
   const [d, setD] = useState<Detail | null>(null)
   const [mapping, setMapping] = useState<Record<string, string>>({})
   const [address, setAddress] = useState('')
@@ -61,15 +68,15 @@ function TemplateEditor({ province: code, onClose }: { province: Province; onClo
   }
 
   useEffect(() => {
-    api<Detail>(`/api/admin/templates/${code}`).then(apply, setError)
-  }, [code])
+    api<Detail>(`/api/admin/templates/${code}${q}`).then(apply, setError)
+  }, [code, q])
 
   const upload = async (file: File) => {
     setError(null)
     const fd = new FormData()
     fd.append('file', file)
     try {
-      apply(await api<Detail>(`/api/admin/templates/${code}/pdf`, { method: 'POST', body: fd }))
+      apply(await api<Detail>(`/api/admin/templates/${code}/pdf${q}`, { method: 'POST', body: fd }))
     } catch (err) {
       setError(err)
     }
@@ -78,7 +85,7 @@ function TemplateEditor({ province: code, onClose }: { province: Province; onClo
   const save = async () => {
     setError(null)
     try {
-      apply(await api<Detail>(`/api/admin/templates/${code}`, { method: 'PUT', body: { mapping, authorityAddress: address } }))
+      apply(await api<Detail>(`/api/admin/templates/${code}${q}`, { method: 'PUT', body: { mapping, authorityAddress: address } }))
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
     } catch (err) {
@@ -100,11 +107,11 @@ function TemplateEditor({ province: code, onClose }: { province: Province; onClo
 
   const removePdf = async () => {
     if (!confirm(t('common.confirmDelete'))) return
-    apply(await api<Detail>(`/api/admin/templates/${code}/pdf`, { method: 'DELETE' }))
+    apply(await api<Detail>(`/api/admin/templates/${code}/pdf${q}`, { method: 'DELETE' }))
   }
 
   return (
-    <Modal wide title={`${t('admin.templates')} · ${province(code)}`} onClose={onClose} footer={
+    <Modal wide title={`${e('form', form)} · ${province(code)}`} onClose={onClose} footer={
       <>
         {d?.fileName && <button className="btn danger" onClick={removePdf}>{t('admin.removePdf')}</button>}
         <span className="spacer" />
@@ -127,10 +134,10 @@ function TemplateEditor({ province: code, onClose }: { province: Province; onClo
               <>
                 <span className="muted small">{d.fileName}</span>
                 <span className="spacer" />
-                <button className="btn sm ghost" onClick={() => downloadFile(`/api/admin/templates/${code}/original`, 'original.pdf', true)}>{t('admin.original')}</button>
+                <button className="btn sm ghost" onClick={() => downloadFile(`/api/admin/templates/${code}/original${q}`, 'original.pdf', true)}>{t('admin.original')}</button>
                 <button className="btn sm ghost" onClick={() => importRef.current?.click()}>{t('admin.importMapping')}</button>
-                <button className="btn sm ghost" onClick={() => downloadFile(`/api/admin/templates/${code}/mapping.json`, 'mapping.json')}>{t('admin.exportMapping')}</button>
-                <button className="btn sm brass" onClick={async () => { await save(); downloadFile(`/api/admin/templates/${code}/test`, 'test.pdf', true) }}>{t('admin.test')}</button>
+                <button className="btn sm ghost" onClick={() => downloadFile(`/api/admin/templates/${code}/mapping.json${q}`, 'mapping.json')}>{t('admin.exportMapping')}</button>
+                <button className="btn sm brass" onClick={async () => { await save(); downloadFile(`/api/admin/templates/${code}/test${q}`, 'test.pdf', true) }}>{t('admin.test')}</button>
               </>
             )}
           </div>
@@ -152,7 +159,7 @@ function TemplateEditor({ province: code, onClose }: { province: Province; onClo
                               <option value="">{t('admin.notMapped')}</option>
                               <option value="=">{t('admin.literal')}</option>
                               {d.keys
-                                .filter((k) => (f.type === 'checkbox' || f.type === 'radio') === k.key.includes('.is.') || f.type === 'choice')
+                                .filter((k) => k.key === 'sign.signatureImage' ? f.type === 'text' || f.type === 'button' : (f.type === 'checkbox' || f.type === 'radio') === k.key.includes('.is.') || f.type === 'choice')
                                 .map((k) => <option key={k.key} value={k.key}>{k.description} — {k.key}</option>)}
                             </select>
                             {literal && (

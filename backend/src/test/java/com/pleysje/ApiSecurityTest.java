@@ -63,6 +63,12 @@ class ApiSecurityTest {
         assertThat(bob.send("GET", "/api/admin/users", null).statusCode()).isEqualTo(403);
         assertThat(alice.send("GET", "/api/weapons", null).body()).contains("SECRET1");
 
+        // photos and messages are private too
+        String aliceId = alice.send("GET", "/api/auth/me", null).body().replaceAll(".*\"id\":(\\d+).*", "$1");
+        assertThat(bob.send("POST", "/api/messages", "{\"recipientId\":" + aliceId + ",\"body\":\"hi\"}").statusCode()).isEqualTo(403);
+        assertThat(bob.send("GET", "/api/weapons/" + id + "/attachments", null).statusCode()).isEqualTo(404);
+        assertThat(bob.send("GET", "/api/household", null).body()).isEqualTo("[]");
+
         // anonymous
         assertThat(new Client().send("GET", "/api/weapons", null).statusCode()).isEqualTo(401);
 

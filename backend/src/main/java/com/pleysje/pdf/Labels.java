@@ -12,8 +12,9 @@ final class Labels {
     }
 
     static String t(String lang, String key) {
-        Map<String, String> m = "fr".equals(lang) ? FR : NL;
-        return m.getOrDefault(key, key);
+        boolean fr = "fr".equals(lang);
+        String v = (fr ? FR : NL).get(key);
+        return v != null ? v : (fr ? FR2 : NL2).getOrDefault(key, key);
     }
 
     static String reason(String lang, Model4Reason r) {
@@ -197,4 +198,108 @@ final class Labels {
             Map.entry("act.SINGLE_SHOT", "à un coup"),
             Map.entry("act.REVOLVER", "revolver"),
             Map.entry("act.OTHER", "autre"));
+
+    private static final Map<String, String> NL2 = Map.ofEntries(
+            // cohabitants
+            Map.entry("coh.title", "VERKLARING VAN EEN MEERDERJARIGE MEDEBEWONER BIJ EEN AANVRAAG TOT VERGUNNING (MODEL 4)"),
+            Map.entry("coh.law", "Wet van 8 juni 2006 houdende regeling van economische en individuele activiteiten met wapens, art. 11, §3, 8°"),
+            Map.entry("coh.cohabitant", "Medebewoner"),
+            Map.entry("coh.name", "Naam en voornaam"),
+            Map.entry("coh.declaration", "Verklaring"),
+            Map.entry("coh.text", "Ondergetekende, {name}, wonende op hetzelfde adres als de aanvrager {applicant}, verklaart kennis te hebben "
+                    + "genomen van diens aanvraag tot het verkrijgen van een vergunning tot het voorhanden hebben van {n} vuurwapen(s) "
+                    + "({weapons}) en verklaart daarmee akkoord te gaan."),
+            Map.entry("coh.signature", "Handtekening van de medebewoner"),
+            // model 9
+            Map.entry("m9.title", "MODEL 9 - BERICHT VAN OVERDRACHT VAN EEN WAPEN AAN EEN JAGER OF SPORTSCHUTTER"),
+            Map.entry("m9.law", "Wet van 8 juni 2006 houdende regeling van economische en individuele activiteiten met wapens"),
+            Map.entry("m9.copy.GOVERNOR", "Exemplaar voor de gouverneur"),
+            Map.entry("m9.copy.ACQUIRER", "Exemplaar voor de verkrijger"),
+            Map.entry("m9.copy.TRANSFEROR", "Exemplaar voor de overdrager"),
+            Map.entry("m9.transferor", "1. Identiteit van de overdrager"),
+            Map.entry("m9.acquirer", "2. Identiteit van de verkrijger"),
+            Map.entry("m9.weapon", "3. Kenmerken van het wapen"),
+            Map.entry("m9.transfer", "4. Overdracht"),
+            Map.entry("m9.fullName", "Naam en voornaam"),
+            Map.entry("m9.licenceType", "Verkrijger is houder van"),
+            Map.entry("m9.licenceNumber", "Nummer"),
+            Map.entry("m9.categories", "Wapencategorieën"),
+            Map.entry("m9.transferDate", "Datum van overdracht"),
+            Map.entry("m9.signTransferor", "Handtekening overdrager"),
+            Map.entry("m9.signAcquirer", "Handtekening verkrijger"),
+            Map.entry("m9.footer", "1 ex.: gouverneur van de verblijfplaats van de verkrijger (of het Centraal Wapenregister als de verkrijger in België geen verblijfplaats heeft) / 1 ex.: verkrijger / 1 ex.: overdrager. Opgemaakt met Arsenal (vrije software)."),
+            Map.entry("lic.SPORT_SHOOTER_LICENCE", "Sportschutterslicentie"),
+            Map.entry("lic.PROVISIONAL_SPORT_SHOOTER_LICENCE", "Voorlopige sportschutterslicentie"),
+            Map.entry("lic.HUNTING_PERMIT", "Jachtverlof"),
+            Map.entry("lic.MODEL4", "Vergunning (model 4)"),
+            // european firearms pass
+            Map.entry("efp.title", "AANVRAAG EUROPESE VUURWAPENPAS"),
+            Map.entry("efp.law", "Wet van 8 juni 2006 houdende regeling van economische en individuele activiteiten met wapens, art. 12"),
+            Map.entry("efp.request", "2. Aanvraag"),
+            Map.entry("efp.type.NEW", "Eerste aanvraag"),
+            Map.entry("efp.type.MODIFY", "Wijziging (wapens bijvoegen of schrappen)"),
+            Map.entry("efp.type.RENEWAL", "Verlenging"),
+            Map.entry("efp.passNumber", "Nummer huidige pas"),
+            Map.entry("efp.passExpiry", "Geldig tot"),
+            Map.entry("efp.add", "3. Wapens die op de pas moeten worden bijgevoegd"),
+            Map.entry("efp.remove", "4. Wapens die van de pas moeten worden geschrapt"),
+            Map.entry("efp.attachments", "5. Bijgevoegde documenten"),
+            Map.entry("efp.declaration", "6. Verklaring en ondertekening"),
+            Map.entry("efp.att.PHOTO", "Recente pasfoto"),
+            Map.entry("efp.att.ID_COPY", "Kopie van de identiteitskaart"),
+            Map.entry("efp.att.LICENCE_COPIES", "Kopie van de vergunningen (model 4) of registraties (model 9)"),
+            Map.entry("efp.att.SSL_COPY", "Kopie van de sportschutterslicentie"),
+            Map.entry("efp.att.HUNTING_COPY", "Kopie van het jachtverlof"),
+            Map.entry("efp.att.OLD_PASS", "Huidige Europese vuurwapenpas"),
+            Map.entry("none", "geen"));
+
+    private static final Map<String, String> FR2 = Map.ofEntries(
+            Map.entry("coh.title", "DÉCLARATION D'UN COHABITANT MAJEUR LORS D'UNE DEMANDE D'AUTORISATION (MODÈLE 4)"),
+            Map.entry("coh.law", "Loi du 8 juin 2006 réglant des activités économiques et individuelles avec des armes, art. 11, §3, 8°"),
+            Map.entry("coh.cohabitant", "Cohabitant"),
+            Map.entry("coh.name", "Nom et prénom"),
+            Map.entry("coh.declaration", "Déclaration"),
+            Map.entry("coh.text", "Le/la soussigné(e), {name}, domicilié(e) à la même adresse que le demandeur {applicant}, déclare avoir pris "
+                    + "connaissance de sa demande d'autorisation de détention de {n} arme(s) à feu ({weapons}) et marque son accord."),
+            Map.entry("coh.signature", "Signature du cohabitant"),
+            Map.entry("m9.title", "MODÈLE 9 - AVIS DE CESSION D'UNE ARME À UN CHASSEUR OU À UN TIREUR SPORTIF"),
+            Map.entry("m9.law", "Loi du 8 juin 2006 réglant des activités économiques et individuelles avec des armes"),
+            Map.entry("m9.copy.GOVERNOR", "Exemplaire pour le gouverneur"),
+            Map.entry("m9.copy.ACQUIRER", "Exemplaire pour l'acquéreur"),
+            Map.entry("m9.copy.TRANSFEROR", "Exemplaire pour le cédant"),
+            Map.entry("m9.transferor", "1. Identité du cédant"),
+            Map.entry("m9.acquirer", "2. Identité de l'acquéreur"),
+            Map.entry("m9.weapon", "3. Caractéristiques de l'arme"),
+            Map.entry("m9.transfer", "4. Cession"),
+            Map.entry("m9.fullName", "Nom et prénom"),
+            Map.entry("m9.licenceType", "L'acquéreur est titulaire de"),
+            Map.entry("m9.licenceNumber", "Numéro"),
+            Map.entry("m9.categories", "Catégories d'armes"),
+            Map.entry("m9.transferDate", "Date de la cession"),
+            Map.entry("m9.signTransferor", "Signature du cédant"),
+            Map.entry("m9.signAcquirer", "Signature de l'acquéreur"),
+            Map.entry("m9.footer", "1 ex. : gouverneur de la résidence de l'acquéreur (ou Registre central des armes si l'acquéreur n'a pas de résidence en Belgique) / 1 ex. : acquéreur / 1 ex. : cédant. Établi avec Arsenal (logiciel libre)."),
+            Map.entry("lic.SPORT_SHOOTER_LICENCE", "Licence de tireur sportif"),
+            Map.entry("lic.PROVISIONAL_SPORT_SHOOTER_LICENCE", "Licence provisoire de tireur sportif"),
+            Map.entry("lic.HUNTING_PERMIT", "Permis de chasse"),
+            Map.entry("lic.MODEL4", "Autorisation (modèle 4)"),
+            Map.entry("efp.title", "DEMANDE DE CARTE EUROPÉENNE D'ARMES À FEU"),
+            Map.entry("efp.law", "Loi du 8 juin 2006 réglant des activités économiques et individuelles avec des armes, art. 12"),
+            Map.entry("efp.request", "2. Demande"),
+            Map.entry("efp.type.NEW", "Première demande"),
+            Map.entry("efp.type.MODIFY", "Modification (ajouter ou supprimer des armes)"),
+            Map.entry("efp.type.RENEWAL", "Prolongation"),
+            Map.entry("efp.passNumber", "Numéro de la carte actuelle"),
+            Map.entry("efp.passExpiry", "Valable jusqu'au"),
+            Map.entry("efp.add", "3. Armes à ajouter sur la carte"),
+            Map.entry("efp.remove", "4. Armes à supprimer de la carte"),
+            Map.entry("efp.attachments", "5. Documents joints"),
+            Map.entry("efp.declaration", "6. Déclaration et signature"),
+            Map.entry("efp.att.PHOTO", "Photo d'identité récente"),
+            Map.entry("efp.att.ID_COPY", "Copie de la carte d'identité"),
+            Map.entry("efp.att.LICENCE_COPIES", "Copie des autorisations (modèle 4) ou enregistrements (modèle 9)"),
+            Map.entry("efp.att.SSL_COPY", "Copie de la licence de tireur sportif"),
+            Map.entry("efp.att.HUNTING_COPY", "Copie du permis de chasse"),
+            Map.entry("efp.att.OLD_PASS", "Carte européenne d'armes à feu actuelle"),
+            Map.entry("none", "aucune"));
 }

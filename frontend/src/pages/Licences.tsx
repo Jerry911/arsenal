@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { api, LICENCE_TYPES, type Licence, type Weapon } from '../api'
-import { clean, Empty, ErrorText, Field, Modal, Page, Card, useLoad } from '../components/ui'
+import { api, LICENCE_TYPES, SSL_CATEGORIES, type Licence, type Weapon } from '../api'
+import { Files } from '../components/Files'
+import { Check, clean, Empty, ErrorText, Field, Modal, Page, Card, useLoad } from '../components/ui'
 import { useI18n } from '../i18n'
 import { daysText, LicenceState } from './Dashboard'
 
@@ -34,7 +35,7 @@ export default function Licences() {
               <tbody>
                 {data.map((l) => (
                   <tr key={l.id} className="clickable" onClick={() => setEditing(l)}>
-                    <td><div className="cell-title">{e('lt', l.type)}</div><div className="cell-sub">{l.issuingAuthority}</div></td>
+                    <td><div className="cell-title">{e('lt', l.type)}{l.categories ? ` · ${l.categories}` : ''}</div><div className="cell-sub">{l.issuingAuthority}</div></td>
                     <td className="mono">{l.number}</td>
                     <td>{weaponName(l.weaponId)}</td>
                     <td>{date(l.expiresOn)}<div className="cell-sub">{daysText(t, l)}</div></td>
@@ -76,7 +77,7 @@ function LicenceForm({ licence, weapons, onClose, onSaved }: { licence: Licence;
   }
 
   return (
-    <Modal title={l.id ? t('licence.edit') : t('licence.add')} onClose={onClose} footer={
+    <Modal wide title={l.id ? t('licence.edit') : t('licence.add')} onClose={onClose} footer={
       <>
         {l.id && <button className="btn danger" onClick={remove}>{t('common.delete')}</button>}
         <span className="spacer" />
@@ -103,8 +104,23 @@ function LicenceForm({ licence, weapons, onClose, onSaved }: { licence: Licence;
             </select>
           </Field>
         )}
+        {(l.type === 'SPORT_SHOOTER_LICENCE' || l.type === 'PROVISIONAL_SPORT_SHOOTER_LICENCE') && (
+          <div className="field wide">
+            <span className="label">{t('licence.categories')}</span>
+            <div className="row">
+              {SSL_CATEGORIES.map((c) => {
+                const set = new Set((l.categories ?? '').split(',').filter(Boolean))
+                return (
+                  <Check key={c} checked={set.has(c)} onChange={(v) => { v ? set.add(c) : set.delete(c); setL({ ...l, categories: [...set].sort().join(',') }) }}>{c}</Check>
+                )
+              })}
+            </div>
+            <span className="hint">{t('licence.categoriesHint')}</span>
+          </div>
+        )}
         <Field label={t('weapon.notes')} wide><textarea {...str('notes')} /></Field>
       </div>
+      {l.id && <div style={{ marginTop: 18 }}><Files target="licences" id={l.id} photos={false} /></div>}
     </Modal>
   )
 }

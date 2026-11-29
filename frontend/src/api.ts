@@ -109,6 +109,7 @@ export interface PublicInfo {
   privacyContact?: string
   dataRetentionMonths: number
   mailEnabled: boolean
+  noticeboardEnabled: boolean
 }
 
 export const PROVINCES = [
@@ -162,7 +163,7 @@ export const ATTACHMENTS = [
   'COHABITANT_CONSENT', 'HUNTING_PERMIT_COPY', 'PURCHASE_DOCUMENT', 'PREVIOUS_LICENCE',
 ] as const
 
-export interface Weapon {
+export interface Weapon extends WeaponExtra {
   id?: number
   category: (typeof WEAPON_CATEGORIES)[number]
   actionType?: (typeof ACTION_TYPES)[number] | null
@@ -193,6 +194,7 @@ export interface Licence {
   notes?: string | null
   state?: 'VALID' | 'EXPIRING' | 'EXPIRED'
   daysLeft?: number | null
+  categories?: string | null
 }
 
 export interface Model4WeaponItem {
@@ -225,6 +227,8 @@ export interface Model4Payload {
   attachments: string[]
   remarks?: string
   builtInLayout?: boolean
+  cohabitantIds?: number[]
+  signApplicant?: boolean
 }
 
 export interface Model4Summary {
@@ -267,4 +271,173 @@ export interface Member {
   validLicence: boolean
   checkedIn: boolean
   lastVisit?: string
+}
+
+// ---------- 1.1 additions ----------
+
+export const CLASSIFICATIONS = ['EU_A', 'EU_B', 'EU_C', 'FREELY_AVAILABLE', 'DEACTIVATED', 'HISTORICAL'] as const
+export const LISTING_CATEGORIES = ['WEAPON', 'PART_PERMIT', 'PART_FREE', 'AMMO_RELOADING', 'OPTICS', 'ACCESSORY', 'OTHER'] as const
+export const COMPONENT_TYPES = ['POWDER', 'PRIMER', 'BULLET', 'CASE'] as const
+export const SSL_CATEGORIES = ['A', 'B', 'C', 'D', 'E'] as const
+export const EFP_ATTACHMENTS = ['PHOTO', 'ID_COPY', 'LICENCE_COPIES', 'SSL_COPY', 'HUNTING_COPY', 'OLD_PASS'] as const
+
+export interface WeaponExtra {
+  classification?: (typeof CLASSIFICATIONS)[number] | null
+  foldingStock?: boolean
+  converted?: boolean
+  conversionDetails?: string | null
+  purchasePrice?: number | null
+  purchaseDocument?: string | null
+  salePrice?: number | null
+  saleDocument?: string | null
+  photoId?: number | null
+}
+
+export interface AttachmentMeta {
+  id: number
+  kind: 'PHOTO' | 'DOCUMENT' | 'LINK'
+  title?: string
+  fileName?: string
+  contentType?: string
+  sizeBytes?: number
+  url?: string
+  createdAt: string
+}
+
+export interface Ammo {
+  id?: number
+  kind: 'FACTORY' | 'RELOAD'
+  calibre: string
+  brand?: string | null
+  product?: string | null
+  bulletType?: string | null
+  bulletWeightGr?: number | null
+  quantity: number
+  lot?: string | null
+  storageLocation?: string | null
+  purchasedOn?: string | null
+  price?: number | null
+  recipeId?: number | null
+  powder?: string | null
+  chargeGr?: number | null
+  primer?: string | null
+  caseInfo?: string | null
+  oalMm?: number | null
+  loadedOn?: string | null
+  notes?: string | null
+}
+
+export interface Component {
+  id?: number
+  type: (typeof COMPONENT_TYPES)[number]
+  brand?: string | null
+  name: string
+  calibre?: string | null
+  quantity: number
+  unit: string
+  lot?: string | null
+  storageLocation?: string | null
+  notes?: string | null
+}
+
+export interface Recipe {
+  id?: number
+  name: string
+  calibre: string
+  bullet?: string | null
+  bulletWeightGr?: number | null
+  powder?: string | null
+  chargeGr?: number | null
+  primer?: string | null
+  caseInfo?: string | null
+  oalMm?: number | null
+  velocityMs?: number | null
+  weaponId?: number | null
+  notes?: string | null
+}
+
+export interface Session {
+  id?: number
+  sessionDate: string
+  category?: string | null
+  club?: string | null
+  weaponId?: number | null
+  ammoId?: number | null
+  rounds?: number | null
+  signedBy?: string | null
+  checkInId?: number | null
+  notes?: string | null
+}
+
+export interface LogSummary {
+  licenceNumber?: string
+  categories?: string
+  periodStart: string
+  periodEnd: string
+  validSessions: number
+  requiredSessions: number
+  quarters: number
+  requiredQuarters: number
+  ok: boolean
+  unsigned: number
+  perCategory: Record<string, number>
+  renewalFrom?: string
+  renewalUntil?: string
+  anniversaryKnown: boolean
+}
+
+export interface HouseholdMember {
+  id?: number
+  firstName: string
+  lastName: string
+  relationship?: string | null
+  birthDate?: string | null
+  birthPlace?: string | null
+  nationalNumber?: string | null
+  hasSignature?: boolean
+  adult?: boolean
+}
+
+export interface Listing {
+  id?: number
+  category: (typeof LISTING_CATEGORIES)[number]
+  title: string
+  description?: string | null
+  calibre?: string | null
+  price?: number | null
+  permitRequired?: boolean
+  location?: string | null
+  status?: 'ACTIVE' | 'RESERVED' | 'SOLD' | 'CLOSED'
+  weaponId?: number | null
+  seller?: string
+  sellerId?: number
+  mine?: boolean
+  photoId?: number | null
+  createdAt?: string
+}
+
+export interface Wish {
+  id?: number
+  category?: Listing['category'] | null
+  keywords: string
+  calibre?: string | null
+  maxPrice?: number | null
+  notifyEmail: boolean
+  matches?: Listing[]
+  newMatches?: number
+}
+
+export interface Conversation { userId: number; name: string; lastMessage: string; lastAt: string; unread: number; listingTitle?: string }
+export interface Message { id: number; listingId?: number; listingTitle?: string; senderId: number; recipientId: number; body: string; createdAt: string; mine: boolean }
+
+export interface FormSummary {
+  id: number
+  formType: 'MODEL4' | 'MODEL9' | 'EFP'
+  province: Province
+  reason: string
+  status: string
+  weaponCount: number
+  firstWeapon: string
+  createdAt: string
+  payload: Record<string, unknown>
 }

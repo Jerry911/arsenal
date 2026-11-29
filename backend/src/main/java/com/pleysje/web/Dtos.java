@@ -1,6 +1,7 @@
 package com.pleysje.web;
 
 import com.pleysje.domain.Enums.ActionType;
+import com.pleysje.domain.Enums.Classification;
 import com.pleysje.domain.Enums.LegalBasis;
 import com.pleysje.domain.Enums.LicenceType;
 import com.pleysje.domain.Enums.WeaponCategory;
@@ -15,6 +16,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -104,12 +106,26 @@ public final class Dtos {
             @Size(max = 200) String acquiredFrom,
             LocalDate disposedOn,
             @Size(max = 200) String disposedTo,
-            @Size(max = 5000) String notes) {
+            @Size(max = 5000) String notes,
+            Classification classification,
+            boolean foldingStock,
+            boolean converted,
+            @Size(max = 300) String conversionDetails,
+            BigDecimal purchasePrice,
+            @Size(max = 200) String purchaseDocument,
+            BigDecimal salePrice,
+            @Size(max = 200) String saleDocument,
+            Long photoId) {
 
         public static WeaponDto of(Weapon w) {
+            return of(w, null);
+        }
+
+        public static WeaponDto of(Weapon w, Long photoId) {
             return new WeaponDto(w.id, w.category, w.actionType, w.make, w.model, w.calibre, w.serialNumber,
                     w.capacity, w.barrelLengthMm, w.totalLengthMm, w.status, w.legalBasis, w.acquiredOn,
-                    w.acquiredFrom, w.disposedOn, w.disposedTo, w.notes);
+                    w.acquiredFrom, w.disposedOn, w.disposedTo, w.notes, w.classification, w.foldingStock, w.converted,
+                    w.conversionDetails, w.purchasePrice, w.purchaseDocument, w.salePrice, w.saleDocument, photoId);
         }
 
         public void applyTo(Weapon w) {
@@ -129,6 +145,14 @@ public final class Dtos {
             w.disposedOn = disposedOn;
             w.disposedTo = disposedTo;
             w.notes = notes;
+            w.classification = classification;
+            w.foldingStock = foldingStock;
+            w.converted = converted;
+            w.conversionDetails = conversionDetails;
+            w.purchasePrice = purchasePrice;
+            w.purchaseDocument = purchaseDocument;
+            w.salePrice = salePrice;
+            w.saleDocument = saleDocument;
         }
     }
 
@@ -142,7 +166,8 @@ public final class Dtos {
             Long weaponId,
             @Size(max = 5000) String notes,
             String state,
-            Long daysLeft) {
+            Long daysLeft,
+            @Size(max = 20) String categories) {
 
         public static LicenceDto of(Licence l) {
             LocalDate today = LocalDate.now();
@@ -158,7 +183,7 @@ public final class Dtos {
                 state = "VALID";
             }
             return new LicenceDto(l.id, l.type, l.number, l.issuingAuthority, l.issuedOn, l.expiresOn, l.weaponId,
-                    l.notes, state, days);
+                    l.notes, state, days, l.categories);
         }
 
         public void applyTo(Licence l) {
@@ -172,6 +197,9 @@ public final class Dtos {
             l.expiresOn = expiresOn;
             l.weaponId = weaponId;
             l.notes = notes;
+            l.categories = categories == null ? null
+                    : categories.toUpperCase().replaceAll("[^A-E]", "").chars().distinct().sorted()
+                    .mapToObj(c -> String.valueOf((char) c)).reduce((a, b) -> a + "," + b).orElse(null);
         }
     }
 }

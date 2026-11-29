@@ -25,6 +25,9 @@ public class Model4Request {
     public Long ownerId;
 
     @Enumerated(EnumType.STRING)
+    public com.pleysje.domain.Enums.FormType formType = com.pleysje.domain.Enums.FormType.MODEL4;
+
+    @Enumerated(EnumType.STRING)
     public Province province;
 
     @Enumerated(EnumType.STRING)

@@ -12,7 +12,7 @@
 
     <groupId>com.pleysje</groupId>
     <artifactId>arsenal</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
     <name>Arsenal</name>
     <description>Free and open source weapon and licence manager for Belgian sport shooters and shooting ranges</description>
     <url>https://github.com/pleysje/arsenal</url>
@@ -27,6 +27,7 @@
     <properties>
         <java.version>25</java.version>
         <pdfbox.version>3.0.8</pdfbox.version>
+        <poi.version>6.0.0</poi.version>
         <frontend.dir>${project.basedir}/../frontend</frontend.dir>
         <skipFrontend>false</skipFrontend>
     </properties>
@@ -78,6 +79,11 @@
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
             <version>${pdfbox.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>${poi.version}</version>
         </dependency>
 
         <dependency>

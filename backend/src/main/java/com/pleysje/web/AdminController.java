@@ -1,11 +1,15 @@
 package com.pleysje.web;
 
 import com.pleysje.domain.AppSettings;
+import com.pleysje.domain.Enums.FormType;
 import com.pleysje.domain.Enums.Role;
 import com.pleysje.domain.Province;
 import com.pleysje.domain.ProvinceTemplate;
 import com.pleysje.domain.User;
+import com.pleysje.pdf.EfpPayload;
+import com.pleysje.pdf.FormData;
 import com.pleysje.pdf.Model4Data;
+import com.pleysje.pdf.Model9Payload;
 import com.pleysje.pdf.Model4Payload;
 import com.pleysje.pdf.TemplateFiller;
 import com.pleysje.repo.ProvinceTemplateRepository;
@@ -150,6 +154,7 @@ public class AdminController {
         s.rangePhone = blank(in.rangePhone);
         s.privacyContact = blank(in.privacyContact);
         s.dataRetentionMonths = Math.max(0, Math.min(240, in.dataRetentionMonths));
+        s.noticeboardEnabled = in.noticeboardEnabled;
         return settings.save(s);
     }
 
@@ -161,9 +166,9 @@ public class AdminController {
 
     @GetMapping("/templates")
     @Transactional(readOnly = true)
-    public List<TemplateSummary> templates() {
+    public List<TemplateSummary> templates(@RequestParam(defaultValue = "MODEL4") FormType form) {
         return Arrays.stream(Province.values()).map(p -> {
-            ProvinceTemplate t = templates.findByProvince(p).orElse(null);
+            ProvinceTemplate t = templates.findByProvinceAndFormType(p, form).orElse(null);
             int fields = 0;
             int mapped = 0;
             if (t != null && t.pdf != null) {
@@ -181,22 +186,28 @@ public class AdminController {
 
     @GetMapping("/templates/{province}")
     @Transactional(readOnly = true)
-    public Map<String, Object> template(@PathVariable Province province) throws IOException {
-        ProvinceTemplate t = templates.findByProvince(province).orElse(null);
+    public Map<String, Object> template(@PathVariable Province province, @RequestParam(defaultValue = "MODEL4") FormType form)
+            throws IOException {
+        ProvinceTemplate t = templates.findByProvinceAndFormType(province, form).orElse(null);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("province", province.name());
+        out.put("formType", form.name());
         out.put("fileName", t == null ? null : t.fileName);
         out.put("authorityAddress", t == null ? null : t.authorityAddress);
         out.put("fields", t == null || t.pdf == null ? List.of() : TemplateFiller.fields(t.pdf));
         out.put("mapping", t == null ? Map.of() : mapping(t));
-        out.put("keys", Model4Data.catalogue());
+        out.put("keys", switch (form) {
+            case MODEL9 -> FormData.model9Catalogue();
+            case EFP -> FormData.efpCatalogue();
+            default -> Model4Data.catalogue();
+        });
         return out;
     }
 
     @PostMapping(value = "/templates/{province}/pdf", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Transactional
-    public Map<String, Object> upload(@PathVariable Province province, @RequestParam("file") MultipartFile file)
-            throws IOException {
+    public Map<String, Object> upload(@PathVariable Province province, @RequestParam(defaultValue = "MODEL4") FormType form,
+                                      @RequestParam("file") MultipartFile file) throws IOException {
         byte[] bytes = file.getBytes();
         List<TemplateFiller.FieldInfo> fields;
         try {
@@ -208,8 +219,9 @@ public class AdminController {
             throw ApiException.bad("pdf_no_fields",
                     "This PDF has no fillable form fields. Use the built-in layout for this province.");
         }
-        ProvinceTemplate t = templates.findByProvince(province).orElseGet(ProvinceTemplate::new);
+        ProvinceTemplate t = templates.findByProvinceAndFormType(province, form).orElseGet(ProvinceTemplate::new);
         t.province = province;
+        t.formType = form;
         t.pdf = bytes;
         t.fileName = file.getOriginalFilename();
         Map<String, String> mapping = new LinkedHashMap<>();
@@ -218,7 +230,7 @@ public class AdminController {
         }
         t.mappingJson = json.writeValueAsString(mapping);
         templates.save(t);
-        return template(province);
+        return template(province, form);
     }
 
     public record TemplateUpdate(Map<String, String> mapping, String authorityAddress) {
@@ -226,54 +238,64 @@ public class AdminController {
 
     @PutMapping("/templates/{province}")
     @Transactional
-    public Map<String, Object> saveTemplate(@PathVariable Province province, @RequestBody TemplateUpdate req)
-            throws IOException {
-        ProvinceTemplate t = templates.findByProvince(province).orElseGet(ProvinceTemplate::new);
+    public Map<String, Object> saveTemplate(@PathVariable Province province, @RequestParam(defaultValue = "MODEL4") FormType form,
+                                            @RequestBody TemplateUpdate req) throws IOException {
+        ProvinceTemplate t = templates.findByProvinceAndFormType(province, form).orElseGet(ProvinceTemplate::new);
         t.province = province;
+        t.formType = form;
         if (req.mapping() != null) {
             t.mappingJson = json.writeValueAsString(req.mapping());
         }
         t.authorityAddress = blank(req.authorityAddress());
         templates.save(t);
-        return template(province);
+        return template(province, form);
     }
 
     @DeleteMapping("/templates/{province}/pdf")
     @Transactional
-    public Map<String, Object> deletePdf(@PathVariable Province province) throws IOException {
-        templates.findByProvince(province).ifPresent(t -> {
+    public Map<String, Object> deletePdf(@PathVariable Province province, @RequestParam(defaultValue = "MODEL4") FormType form)
+            throws IOException {
+        templates.findByProvinceAndFormType(province, form).ifPresent(t -> {
             t.pdf = null;
             t.fileName = null;
             t.mappingJson = "{}";
             templates.save(t);
         });
-        return template(province);
+        return template(province, form);
     }
 
     @GetMapping("/templates/{province}/mapping.json")
     @Transactional(readOnly = true)
-    public ResponseEntity<Map<String, Object>> exportMapping(@PathVariable Province province) {
-        ProvinceTemplate t = templates.findByProvince(province).orElseThrow(ApiException::notFound);
+    public ResponseEntity<Map<String, Object>> exportMapping(@PathVariable Province province,
+                                                             @RequestParam(defaultValue = "MODEL4") FormType form) {
+        ProvinceTemplate t = templates.findByProvinceAndFormType(province, form).orElseThrow(ApiException::notFound);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("format", "arsenal-mapping-v1");
         out.put("province", province.name());
+        out.put("formType", form.name());
         out.put("pdfFileName", t.fileName);
         out.put("authorityAddress", t.authorityAddress);
         out.put("mapping", mapping(t));
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + province.name().toLowerCase() + ".mapping.json\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + province.name().toLowerCase() + "." + form.name().toLowerCase() + ".mapping.json\"")
                 .body(out);
     }
 
     /** Fills the template with fictitious sample data so the mapping can be checked. */
     @GetMapping("/templates/{province}/test")
     @Transactional(readOnly = true)
-    public ResponseEntity<byte[]> test(@PathVariable Province province) throws IOException {
-        ProvinceTemplate t = templates.findByProvince(province).orElseThrow(ApiException::notFound);
+    public ResponseEntity<byte[]> test(@PathVariable Province province, @RequestParam(defaultValue = "MODEL4") FormType form)
+            throws IOException {
+        ProvinceTemplate t = templates.findByProvinceAndFormType(province, form).orElseThrow(ApiException::notFound);
         if (t.pdf == null) {
             throw ApiException.notFound();
         }
-        Map<String, String> data = Model4Data.build(sampleUser(), samplePayload(province), province.formLanguage("nl"));
+        String lang = province.formLanguage("nl");
+        Map<String, String> data = switch (form) {
+            case MODEL9 -> FormData.model9(sampleUser(), sampleModel9(province), samplePayload(province).weapons().getFirst(), lang);
+            case EFP -> FormData.efp(sampleUser(), sampleEfp(province), lang);
+            default -> Model4Data.build(sampleUser(), samplePayload(province), lang);
+        };
         byte[] pdf = TemplateFiller.fill(t.pdf, mapping(t), data, false);
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"test-" + province.name().toLowerCase() + ".pdf\"")
@@ -282,8 +304,8 @@ public class AdminController {
 
     @GetMapping("/templates/{province}/original")
     @Transactional(readOnly = true)
-    public ResponseEntity<byte[]> original(@PathVariable Province province) {
-        ProvinceTemplate t = templates.findByProvince(province).orElseThrow(ApiException::notFound);
+    public ResponseEntity<byte[]> original(@PathVariable Province province, @RequestParam(defaultValue = "MODEL4") FormType form) {
+        ProvinceTemplate t = templates.findByProvinceAndFormType(province, form).orElseThrow(ApiException::notFound);
         if (t.pdf == null) {
             throw ApiException.notFound();
         }
@@ -329,7 +351,18 @@ public class AdminController {
         return new Model4Payload(p, null, com.pleysje.domain.Enums.Model4Reason.SPORT_SHOOTING, "Sportschieten ISSF/IPSC",
                 List.of(w), new Model4Payload.Seller("DEALER", "Wapenhandel Voorbeeld", "AH-12345", "Marktplein 1, 9000 Gent"),
                 "SSL-123456", LocalDate.now().plusYears(2), "Schietclub Voorbeeld", null, "Gent", LocalDate.now(),
-                List.of("ID_COPY", "MEDICAL_CERTIFICATE", "SPORT_LICENCE_COPY"), "Testaanvraag", false);
+                List.of("ID_COPY", "MEDICAL_CERTIFICATE", "SPORT_LICENCE_COPY"), "Testaanvraag", false, List.of(), false);
+    }
+
+    static Model9Payload sampleModel9(Province p) {
+        return new Model9Payload(p, null, "TRANSFEROR", new Model9Payload.Party("Janssens", "Marie", LocalDate.of(1990, 2, 3),
+                "Brugge", "90.02.03-123.45", "Kerkplein", "1", null, "8000", "Brugge"), "SPORT_SHOOTER_LICENCE", "SSL-654321",
+                LocalDate.now().plusYears(1), "B,D", samplePayload(p).weapons(), LocalDate.now(), "Gent", false, false);
+    }
+
+    static EfpPayload sampleEfp(Province p) {
+        return new EfpPayload(p, null, "MODIFY", "BE-EFP-0001", LocalDate.now().plusYears(3), samplePayload(p).weapons(),
+                java.util.List.of(), "Gent", LocalDate.now(), List.of("PHOTO", "ID_COPY", "LICENCE_COPIES"), null, false);
     }
 
 }

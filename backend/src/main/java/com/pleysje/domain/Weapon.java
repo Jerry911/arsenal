@@ -1,6 +1,7 @@
 package com.pleysje.domain;
 
 import com.pleysje.domain.Enums.ActionType;
+import com.pleysje.domain.Enums.Classification;
 import com.pleysje.domain.Enums.LegalBasis;
 import com.pleysje.domain.Enums.WeaponCategory;
 import com.pleysje.domain.Enums.WeaponStatus;
@@ -15,6 +16,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 
@@ -40,6 +42,17 @@ public class Weapon {
     @Convert(converter = EncryptedStringConverter.class)
     @Column(name = "serial_number_enc")
     public String serialNumber;
+
+    @Enumerated(EnumType.STRING)
+    public Classification classification;
+
+    public boolean foldingStock;
+    public boolean converted;
+    public String conversionDetails;
+    public BigDecimal purchasePrice;
+    public String purchaseDocument;
+    public BigDecimal salePrice;
+    public String saleDocument;
 
     public Integer capacity;
     public Integer barrelLengthMm;

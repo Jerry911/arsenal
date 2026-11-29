@@ -14,6 +14,7 @@ import com.pleysje.web.Dtos.Profile;
 import com.pleysje.web.Dtos.RegisterRequest;
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
@@ -33,6 +34,9 @@ public class UserService {
     private final CheckInRepository checkIns;
     private final PasswordEncoder encoder;
     private final SettingsService settings;
+
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager em;
 
     public UserService(UserRepository users, WeaponRepository weapons, LicenceRepository licences,
                        Model4RequestRepository model4, CheckInRepository checkIns, PasswordEncoder encoder,
@@ -153,6 +157,12 @@ public class UserService {
         if (u.role == Role.ADMIN && users.countByRole(Role.ADMIN) <= 1) {
             throw new ApiException(HttpStatus.CONFLICT, "last_admin",
                     "The last administrator cannot be deleted. Make someone else administrator first.");
+        }
+        // community data first (messages and listings may involve other users), then everything owned
+        em.createQuery("delete from Message m where m.senderId = :u or m.recipientId = :u").setParameter("u", userId).executeUpdate();
+        for (String entity : List.of("Wish", "Attachment", "Listing", "ShootingSession", "Ammo", "ReloadComponent",
+                "ReloadRecipe", "HouseholdMember")) {
+            em.createQuery("delete from " + entity + " x where x.ownerId = :u").setParameter("u", userId).executeUpdate();
         }
         checkIns.clearRegisteredBy(userId);
         checkIns.deleteByUserId(userId);
