@@ -8,7 +8,7 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
-FROM maven:3.9-eclipse-temurin-25 AS backend
+FROM maven:3.10.0-eclipse-temurin-27 AS backend
 WORKDIR /build/backend
 COPY backend/pom.xml ./
 RUN mvn -B -q -DskipFrontend=true dependency:go-offline
